@@ -21,7 +21,7 @@ class ScraperRunsMetadata(Base):
     tool_used: MappedColumn[Any] = mapped_column(scraping_tool_enum, nullable=False)
     run_type: MappedColumn[Any] = mapped_column(run_type_enum, nullable=False)
     started_at: MappedColumn[Any] = mapped_column(DateTime, nullable=False)
-    completed_at: MappedColumn[Any] = mapped_column(DateTime)
+    completed_at: MappedColumn[Any] = mapped_column(DateTime, nullable=True)
     total_attempted: MappedColumn[Any] = mapped_column(
         Integer, nullable=False, default=0
     )
@@ -29,10 +29,12 @@ class ScraperRunsMetadata(Base):
         Integer, nullable=False, default=0
     )
     total_failed: MappedColumn[Any] = mapped_column(Integer, nullable=False, default=0)
-    execution_time_seconds: MappedColumn[Any] = mapped_column(Numeric)
-    items_per_minute: MappedColumn[Any] = mapped_column(Numeric)
-    created_at: MappedColumn[Any] = mapped_column(DateTime, default=datetime.utcnow)
-    updated_at: MappedColumn[Any] = mapped_column(
-        DateTime, default=datetime.utcnow, onupdate=datetime.utcnow
+    execution_time_seconds: MappedColumn[Any] = mapped_column(Numeric, nullable=True)
+    items_per_minute: MappedColumn[Any] = mapped_column(Numeric, nullable=True)
+    created_at: MappedColumn[Any] = mapped_column(
+        DateTime, nullable=False, default=datetime.utcnow
     )
-    deleted_at: MappedColumn[Any] = mapped_column(DateTime)
+    updated_at: MappedColumn[Any] = mapped_column(
+        DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow
+    )
+    deleted_at: MappedColumn[Any] = mapped_column(DateTime, nullable=True)

@@ -36,26 +36,30 @@ class ProductDescriptions(Base):
     )
     tool_used: MappedColumn[Any] = mapped_column(scraping_tool_enum, nullable=False)
     run_id: MappedColumn[Any] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("scraper_runs_metadata.id")
+        UUID(as_uuid=True), ForeignKey("scraper_runs_metadata.id"), nullable=True
     )
-    name: MappedColumn[Any] = mapped_column(Text)
-    price: MappedColumn[Any] = mapped_column(Numeric)
-    discount_percent: MappedColumn[Any] = mapped_column(Integer)
-    rating: MappedColumn[Any] = mapped_column(Numeric(2, 1))
-    rating_count: MappedColumn[Any] = mapped_column(Integer)
-    review_count: MappedColumn[Any] = mapped_column(Integer)
-    image_url: MappedColumn[Any] = mapped_column(Text)
-    highlights: MappedColumn[Any] = mapped_column(JSONB)
-    description: MappedColumn[Any] = mapped_column(Text)
+    name: MappedColumn[Any] = mapped_column(Text, nullable=True)
+    price: MappedColumn[Any] = mapped_column(Numeric, nullable=True)
+    discount_percent: MappedColumn[Any] = mapped_column(Integer, nullable=True)
+    rating: MappedColumn[Any] = mapped_column(Numeric(2, 1), nullable=True)
+    rating_count: MappedColumn[Any] = mapped_column(Integer, nullable=True)
+    review_count: MappedColumn[Any] = mapped_column(Integer, nullable=True)
+    image_url: MappedColumn[Any] = mapped_column(Text, nullable=True)
+    highlights: MappedColumn[Any] = mapped_column(JSONB, nullable=True)
+    description: MappedColumn[Any] = mapped_column(Text, nullable=True)
     is_preferred: MappedColumn[Any] = mapped_column(
         Boolean, nullable=False, default=False
     )
-    scraped_at: MappedColumn[Any] = mapped_column(DateTime, default=datetime.utcnow)
-    created_at: MappedColumn[Any] = mapped_column(DateTime, default=datetime.utcnow)
-    updated_at: MappedColumn[Any] = mapped_column(
-        DateTime, default=datetime.utcnow, onupdate=datetime.utcnow
+    scraped_at: MappedColumn[Any] = mapped_column(
+        DateTime, nullable=False, default=datetime.utcnow
     )
-    deleted_at: MappedColumn[Any] = mapped_column(DateTime)
+    created_at: MappedColumn[Any] = mapped_column(
+        DateTime, nullable=False, default=datetime.utcnow
+    )
+    updated_at: MappedColumn[Any] = mapped_column(
+        DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow
+    )
+    deleted_at: MappedColumn[Any] = mapped_column(DateTime, nullable=True)
 
     __table_args__ = (
         UniqueConstraint("product_id", "tool_used", name="unique_product_tool"),

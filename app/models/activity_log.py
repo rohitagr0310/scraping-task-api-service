@@ -24,18 +24,22 @@ class ActivityLog(Base):
     )
     tool_used: MappedColumn[Any] = mapped_column(scraping_tool_enum, nullable=False)
     activity_type: MappedColumn[Any] = mapped_column(activity_type_enum, nullable=False)
-    product: MappedColumn[Any] = mapped_column(JSONB)
-    product_url: MappedColumn[Any] = mapped_column(Text)
-    retry_count: MappedColumn[Any] = mapped_column(Integer, default=0)
-    human_review_flag: MappedColumn[Any] = mapped_column(Boolean, default=False)
+    product: MappedColumn[Any] = mapped_column(JSONB, nullable=True)
+    product_url: MappedColumn[Any] = mapped_column(Text, nullable=True)
+    retry_count: MappedColumn[Any] = mapped_column(Integer, nullable=False, default=0)
+    human_review_flag: MappedColumn[Any] = mapped_column(
+        Boolean, nullable=False, default=False
+    )
     run_id: MappedColumn[Any] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("scraper_runs_metadata.id")
+        UUID(as_uuid=True), ForeignKey("scraper_runs_metadata.id"), nullable=True
     )
-    created_at: MappedColumn[Any] = mapped_column(DateTime, default=datetime.utcnow)
+    created_at: MappedColumn[Any] = mapped_column(
+        DateTime, nullable=False, default=datetime.utcnow
+    )
     updated_at: MappedColumn[Any] = mapped_column(
-        DateTime, default=datetime.utcnow, onupdate=datetime.utcnow
+        DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow
     )
-    deleted_at: MappedColumn[Any] = mapped_column(DateTime)
+    deleted_at: MappedColumn[Any] = mapped_column(DateTime, nullable=True)
     # Relationship
     run: _RelationshipDeclared[Any] = relationship("ScraperRunsMetadata")
 

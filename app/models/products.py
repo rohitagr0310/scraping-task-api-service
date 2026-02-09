@@ -21,11 +21,13 @@ class Products(Base):
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
     url: MappedColumn[Any] = mapped_column(Text, unique=True, nullable=False)
-    created_at: MappedColumn[Any] = mapped_column(DateTime, default=datetime.utcnow)
-    updated_at: MappedColumn[Any] = mapped_column(
-        DateTime, default=datetime.utcnow, onupdate=datetime.utcnow
+    created_at: MappedColumn[Any] = mapped_column(
+        DateTime, nullable=False, default=datetime.utcnow
     )
-    deleted_at: MappedColumn[Any] = mapped_column(DateTime)
+    updated_at: MappedColumn[Any] = mapped_column(
+        DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow
+    )
+    deleted_at: MappedColumn[Any] = mapped_column(DateTime, nullable=True)
     # Relationship
     descriptions: _RelationshipDeclared[Any] = relationship(
         "ProductDescriptions", back_populates="product"

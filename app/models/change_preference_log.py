@@ -26,17 +26,26 @@ class ChangePreferenceLog(Base):
     product_id: MappedColumn[Any] = mapped_column(
         UUID(as_uuid=True), ForeignKey("products.id"), nullable=False
     )
-    old_preferred_tool: MappedColumn[Any] = mapped_column(scraping_tool_enum)
+    old_preferred_tool: MappedColumn[Any] = mapped_column(
+        scraping_tool_enum, nullable=True
+    )
     new_preferred_tool: MappedColumn[Any] = mapped_column(
         scraping_tool_enum, nullable=False
     )
-    changed_by: MappedColumn[Any] = mapped_column(Text)
-    changed_at: MappedColumn[Any] = mapped_column(DateTime, default=datetime.utcnow)
-    created_at: MappedColumn[Any] = mapped_column(DateTime, default=datetime.utcnow)
-    updated_at: MappedColumn[Any] = mapped_column(
-        DateTime, default=datetime.utcnow, onupdate=datetime.utcnow
+    changed_by: MappedColumn[Any] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id"), nullable=True
     )
-    deleted_at: MappedColumn[Any] = mapped_column(DateTime)
+    changed_at: MappedColumn[Any] = mapped_column(
+        DateTime, nullable=False, default=datetime.utcnow
+    )
+    created_at: MappedColumn[Any] = mapped_column(
+        DateTime, nullable=False, default=datetime.utcnow
+    )
+    updated_at: MappedColumn[Any] = mapped_column(
+        DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow
+    )
+    deleted_at: MappedColumn[Any] = mapped_column(DateTime, nullable=True)
 
     # Relationship
     product: _RelationshipDeclared[Any] = relationship("Products")
+    user: _RelationshipDeclared[Any] = relationship("User")
