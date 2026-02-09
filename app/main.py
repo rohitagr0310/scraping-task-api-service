@@ -41,7 +41,7 @@ async def health() -> BaseResponse:
 
 
 @app.get(
-    path="/database-health",
+    path="/health/database",
     description="Check the health status of the database connection",
     response_model=BaseResponse,
 )
