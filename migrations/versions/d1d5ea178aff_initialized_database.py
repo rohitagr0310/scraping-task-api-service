@@ -1,8 +1,8 @@
 """initialized database
 
-Revision ID: 1b3050412aa1
+Revision ID: d1d5ea178aff
 Revises: 
-Create Date: 2026-02-09 18:07:18.180493
+Create Date: 2026-02-09 18:36:24.752796
 
 """
 from typing import Sequence, Union
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
-revision: str = '1b3050412aa1'
+revision: str = 'd1d5ea178aff'
 down_revision: Union[str, Sequence[str], None] = None
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
@@ -26,7 +26,7 @@ def upgrade() -> None:
     sa.Column('url', sa.Text(), nullable=False),
     sa.Column('created_at', sa.DateTime(), nullable=False),
     sa.Column('updated_at', sa.DateTime(), nullable=False),
-    sa.Column('deleted_at', sa.DateTime(), nullable=False),
+    sa.Column('deleted_at', sa.DateTime(), nullable=True),
     sa.PrimaryKeyConstraint('id'),
     sa.UniqueConstraint('url')
     )
@@ -35,29 +35,40 @@ def upgrade() -> None:
     sa.Column('tool_used', postgresql.ENUM('BEAUTIFULSOUP', 'SCRAPY', 'PLAYWRIGHT', 'SELENIUM', name='scraping_tool'), nullable=False),
     sa.Column('run_type', postgresql.ENUM('fresh', 'fallback', name='run_type'), nullable=False),
     sa.Column('started_at', sa.DateTime(), nullable=False),
-    sa.Column('completed_at', sa.DateTime(), nullable=False),
+    sa.Column('completed_at', sa.DateTime(), nullable=True),
     sa.Column('total_attempted', sa.Integer(), nullable=False),
     sa.Column('total_succeeded', sa.Integer(), nullable=False),
     sa.Column('total_failed', sa.Integer(), nullable=False),
-    sa.Column('execution_time_seconds', sa.Numeric(), nullable=False),
-    sa.Column('items_per_minute', sa.Numeric(), nullable=False),
+    sa.Column('execution_time_seconds', sa.Numeric(), nullable=True),
+    sa.Column('items_per_minute', sa.Numeric(), nullable=True),
     sa.Column('created_at', sa.DateTime(), nullable=False),
     sa.Column('updated_at', sa.DateTime(), nullable=False),
-    sa.Column('deleted_at', sa.DateTime(), nullable=False),
+    sa.Column('deleted_at', sa.DateTime(), nullable=True),
     sa.PrimaryKeyConstraint('id')
+    )
+    op.create_table('users',
+    sa.Column('id', sa.UUID(), nullable=False),
+    sa.Column('username', sa.Text(), nullable=False),
+    sa.Column('password_hash', sa.Text(), nullable=False),
+    sa.Column('role', postgresql.ENUM('admin', 'user', name='user_role'), nullable=False),
+    sa.Column('created_at', sa.DateTime(), nullable=False),
+    sa.Column('updated_at', sa.DateTime(), nullable=False),
+    sa.Column('deleted_at', sa.DateTime(), nullable=True),
+    sa.PrimaryKeyConstraint('id'),
+    sa.UniqueConstraint('username')
     )
     op.create_table('activity_log',
     sa.Column('id', sa.UUID(), nullable=False),
     sa.Column('tool_used', postgresql.ENUM('BEAUTIFULSOUP', 'SCRAPY', 'PLAYWRIGHT', 'SELENIUM', name='scraping_tool'), nullable=False),
     sa.Column('activity_type', postgresql.ENUM('FIELD_MISSING', 'PRODUCT_NOT_FOUND', name='activity_type_enum'), nullable=False),
-    sa.Column('product', postgresql.JSONB(astext_type=sa.Text()), nullable=False),
-    sa.Column('product_url', sa.Text(), nullable=False),
+    sa.Column('product', postgresql.JSONB(astext_type=sa.Text()), nullable=True),
+    sa.Column('product_url', sa.Text(), nullable=True),
     sa.Column('retry_count', sa.Integer(), nullable=False),
     sa.Column('human_review_flag', sa.Boolean(), nullable=False),
-    sa.Column('run_id', sa.UUID(), nullable=False),
+    sa.Column('run_id', sa.UUID(), nullable=True),
     sa.Column('created_at', sa.DateTime(), nullable=False),
     sa.Column('updated_at', sa.DateTime(), nullable=False),
-    sa.Column('deleted_at', sa.DateTime(), nullable=False),
+    sa.Column('deleted_at', sa.DateTime(), nullable=True),
     sa.ForeignKeyConstraint(['run_id'], ['scraper_runs_metadata.id'], ),
     sa.PrimaryKeyConstraint('id')
     )
@@ -65,13 +76,14 @@ def upgrade() -> None:
     op.create_table('change_preference_log',
     sa.Column('id', sa.UUID(), nullable=False),
     sa.Column('product_id', sa.UUID(), nullable=False),
-    sa.Column('old_preferred_tool', postgresql.ENUM('BEAUTIFULSOUP', 'SCRAPY', 'PLAYWRIGHT', 'SELENIUM', name='scraping_tool'), nullable=False),
+    sa.Column('old_preferred_tool', postgresql.ENUM('BEAUTIFULSOUP', 'SCRAPY', 'PLAYWRIGHT', 'SELENIUM', name='scraping_tool'), nullable=True),
     sa.Column('new_preferred_tool', postgresql.ENUM('BEAUTIFULSOUP', 'SCRAPY', 'PLAYWRIGHT', 'SELENIUM', name='scraping_tool'), nullable=False),
-    sa.Column('changed_by', sa.Text(), nullable=False),
+    sa.Column('changed_by', sa.UUID(), nullable=True),
     sa.Column('changed_at', sa.DateTime(), nullable=False),
     sa.Column('created_at', sa.DateTime(), nullable=False),
     sa.Column('updated_at', sa.DateTime(), nullable=False),
-    sa.Column('deleted_at', sa.DateTime(), nullable=False),
+    sa.Column('deleted_at', sa.DateTime(), nullable=True),
+    sa.ForeignKeyConstraint(['changed_by'], ['users.id'], ),
     sa.ForeignKeyConstraint(['product_id'], ['products.id'], ),
     sa.PrimaryKeyConstraint('id')
     )
@@ -79,21 +91,21 @@ def upgrade() -> None:
     sa.Column('id', sa.UUID(), nullable=False),
     sa.Column('product_id', sa.UUID(), nullable=False),
     sa.Column('tool_used', postgresql.ENUM('BEAUTIFULSOUP', 'SCRAPY', 'PLAYWRIGHT', 'SELENIUM', name='scraping_tool'), nullable=False),
-    sa.Column('run_id', sa.UUID(), nullable=False),
-    sa.Column('name', sa.Text(), nullable=False),
-    sa.Column('price', sa.Numeric(), nullable=False),
-    sa.Column('discount_percent', sa.Integer(), nullable=False),
-    sa.Column('rating', sa.Numeric(precision=2, scale=1), nullable=False),
-    sa.Column('rating_count', sa.Integer(), nullable=False),
-    sa.Column('review_count', sa.Integer(), nullable=False),
-    sa.Column('image_url', sa.Text(), nullable=False),
-    sa.Column('highlights', postgresql.JSONB(astext_type=sa.Text()), nullable=False),
-    sa.Column('description', sa.Text(), nullable=False),
+    sa.Column('run_id', sa.UUID(), nullable=True),
+    sa.Column('name', sa.Text(), nullable=True),
+    sa.Column('price', sa.Numeric(), nullable=True),
+    sa.Column('discount_percent', sa.Integer(), nullable=True),
+    sa.Column('rating', sa.Numeric(precision=2, scale=1), nullable=True),
+    sa.Column('rating_count', sa.Integer(), nullable=True),
+    sa.Column('review_count', sa.Integer(), nullable=True),
+    sa.Column('image_url', sa.Text(), nullable=True),
+    sa.Column('highlights', postgresql.JSONB(astext_type=sa.Text()), nullable=True),
+    sa.Column('description', sa.Text(), nullable=True),
     sa.Column('is_preferred', sa.Boolean(), nullable=False),
     sa.Column('scraped_at', sa.DateTime(), nullable=False),
     sa.Column('created_at', sa.DateTime(), nullable=False),
     sa.Column('updated_at', sa.DateTime(), nullable=False),
-    sa.Column('deleted_at', sa.DateTime(), nullable=False),
+    sa.Column('deleted_at', sa.DateTime(), nullable=True),
     sa.ForeignKeyConstraint(['product_id'], ['products.id'], ),
     sa.ForeignKeyConstraint(['run_id'], ['scraper_runs_metadata.id'], ),
     sa.PrimaryKeyConstraint('id'),
@@ -111,6 +123,7 @@ def downgrade() -> None:
     op.drop_table('change_preference_log')
     op.drop_index('idx_activity_log_retry', table_name='activity_log')
     op.drop_table('activity_log')
+    op.drop_table('users')
     op.drop_table('scraper_runs_metadata')
     op.drop_table('products')
     # ### end Alembic commands ###
