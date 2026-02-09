@@ -1,0 +1,47 @@
+"""
+This module defines the Database class for managing database connections and sessions.
+The Base class is defined as a declarative base for SQLAlchemy models.
+"""
+
+from typing import AsyncGenerator
+from sqlalchemy.ext.asyncio import (
+    AsyncSession,
+    create_async_engine,
+    async_sessionmaker,
+    AsyncEngine,
+)
+from sqlalchemy.orm import DeclarativeBase
+from app.core.config import Configs
+
+
+configs = Configs()
+engine: AsyncEngine = create_async_engine(
+    url=configs.DATABASE_URI,
+    pool_size=10,
+    max_overflow=20,
+    pool_recycle=3600,
+    echo=False,
+)
+session_factory: async_sessionmaker[AsyncSession] = async_sessionmaker(
+    bind=engine,
+    autoflush=False,
+    expire_on_commit=False,
+)
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+async def get_db_session() -> AsyncGenerator[AsyncSession]:
+    """Provide an asynchronous database session generator.
+
+    Yields:
+        AsyncSession: An asynchronous database session.
+    """
+
+    async with session_factory() as session:
+        try:
+            yield session
+        finally:
+            await session.close()
