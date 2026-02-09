@@ -12,15 +12,16 @@ from sqlalchemy.ext.asyncio import (
 )
 from sqlalchemy.orm import DeclarativeBase
 from app.core.config import Configs
-
+from app.core.constants import Constants
 
 configs = Configs()
 engine: AsyncEngine = create_async_engine(
     url=configs.DATABASE_URI,
-    pool_size=10,
-    max_overflow=20,
-    pool_recycle=3600,
-    echo=False,
+    pool_size=Constants.DATABASE_POOL_SIZE,
+    max_overflow=Constants.DATABASE_MAX_OVERFLOW,
+    pool_recycle=Constants.DATABASE_POOL_RECYCLE,
+    pool_timeout=Constants.DATABASE_POOL_TIMEOUT,
+    echo=Constants.DATABASE_ECHO,
 )
 session_factory: async_sessionmaker[AsyncSession] = async_sessionmaker(
     bind=engine,
