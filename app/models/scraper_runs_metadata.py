@@ -3,7 +3,7 @@ ScraperRunsMetadata model.
 """
 
 from sqlalchemy import Integer, DateTime, Numeric, Uuid
-from app.core.database import Base
+from app.database.database import Base
 from app.models.enums import run_type_enum, scraping_tool_enum
 from datetime import datetime
 import uuid

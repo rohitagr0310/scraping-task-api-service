@@ -8,7 +8,7 @@ from sqlalchemy.dialects.postgresql import UUID, JSONB
 from sqlalchemy.orm.properties import MappedColumn
 from sqlalchemy.orm.relationships import _RelationshipDeclared
 from sqlalchemy.orm import relationship
-from app.core.database import Base
+from app.database.database import Base
 from datetime import datetime
 import uuid
 from sqlalchemy.orm import mapped_column

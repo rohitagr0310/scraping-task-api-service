@@ -6,7 +6,7 @@ from typing import Any
 from sqlalchemy import Text, DateTime
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm.properties import MappedColumn
-from app.core.database import Base
+from app.database.database import Base
 from app.models.enums import user_role_enum
 from datetime import datetime
 import uuid
