@@ -95,14 +95,6 @@ Once the application is running, access the interactive API documentation:
 - `GET /health` - API service health status
 - `GET /database-health` - Database connectivity check
 
-### Scraping Tasks (Future Implementation)
-
-- `GET /api/v1/tasks` - List all scraping tasks
-- `POST /api/v1/tasks` - Create a new scraping task
-- `GET /api/v1/tasks/{task_id}` - Get specific task details
-- `PUT /api/v1/tasks/{task_id}` - Update a scraping task
-- `DELETE /api/v1/tasks/{task_id}` - Delete a scraping task
-
 ## Project Structure
 
 ```
@@ -128,36 +120,6 @@ scraping-task-api-service/
 └── README.md                 # This file
 ```
 
-## Testing
-
-```bash
-# Run tests
-pytest
-
-# Run with coverage
-pytest --cov=app --cov-report=html
-
-# Run specific test file
-pytest tests/test_main.py
-```
-
-## Development
-
-### Code Formatting
-
-```bash
-# Install development dependencies
-pip install black isort flake8 mypy
-
-# Format code
-black .
-isort .
-
-# Lint code
-flake8 .
-mypy .
-```
-
 ### Database Migrations
 
 ```bash
@@ -171,73 +133,24 @@ alembic upgrade head
 alembic downgrade -1
 ```
 
-## Deployment
+### Seeding Admin User
 
-### Docker (Recommended)
+To create the default admin user:
 
-```dockerfile
-FROM python:3.13-slim
-
-WORKDIR /app
-COPY pyproject.toml .
-RUN pip install -e .
-
-COPY . .
-EXPOSE 8000
-
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+```bash
+python seed_admin.py
 ```
 
-### Docker Compose
+This creates:
 
-```yaml
-version: "3.8"
-services:
-  api:
-    build: .
-    ports:
-      - "8000:8000"
-    environment:
-      - DATABASE_URI=postgresql+asyncpg://user:pass@db:5432/scraping_tasks_db
-    depends_on:
-      - db
+- **Username**: `admin`
+- **Password**: `admin123`
+- **Role**: `admin`
 
-  db:
-    image: postgres:15
-    environment:
-      - POSTGRES_DB=scraping_tasks_db
-      - POSTGRES_USER=user
-      - POSTGRES_PASSWORD=pass
+#### Custom Credentials
+
+To create an admin with custom credentials:
+
+```bash
+python seed_admin.py --username myadmin --password SecurePass123!
 ```
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
-### Development Guidelines
-
-- Follow PEP 8 style guidelines
-- Write tests for new features
-- Update documentation as needed
-- Use type hints for all functions
-- Keep commit messages clear and descriptive
-
-## License
-
-This project is licensed under the MIT License - see the LICENSE file for details.
-
-## Support
-
-For questions or issues:
-
-- Create an issue in the repository
-- Check the API documentation at `/docs`
-- Review the FastAPI documentation: https://fastapi.tiangolo.com/
-
----
-
-**Note**: This service is currently in development. The scraping task CRUD endpoints are planned for future implementation.
