@@ -19,6 +19,10 @@ class UserUpdate(BaseModel):
     role: Optional[str] = Field(None, pattern="^(admin|user)$")
 
 
+class AdminPasswordChange(BaseModel):
+    new_password: str = Field(..., min_length=8)
+
+
 class UserResponse(UserBase):
     id: UUID
     created_at: datetime
