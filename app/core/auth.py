@@ -1,20 +1,20 @@
 from datetime import datetime, timedelta
 from typing import Optional
+from fastapi.security import HTTPBearer
 from jose import jwt, JWTError
 from passlib.context import CryptContext
-from fastapi.security import OAuth2PasswordBearer
 from fastapi import HTTPException, status, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
 from app.models.user import User
 from app.database.database import get_db_session
 from app.core.config import Configs
+from app.schemas.auth_schemas import Token
+from sqlalchemy import select
 
 config = Configs()
 
 pwd_context = CryptContext(schemes=["argon2"], deprecated="auto")
-
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="api/v1/auth/login")
+security = HTTPBearer()
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
@@ -37,8 +37,16 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None):
 
 
 async def get_current_user(
-    db: AsyncSession = Depends(get_db_session), token: str = Depends(oauth2_scheme)
+    db: AsyncSession = Depends(get_db_session),
+    credentials: Optional[Token] = Depends(security),
 ) -> User:
+    if credentials is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Not authenticated",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    token = credentials.credentials
     try:
         payload = jwt.decode(token, config.SECRET_KEY, algorithms=[config.ALGORITHM])
         username: str = payload.get("sub")
