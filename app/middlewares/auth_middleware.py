@@ -14,14 +14,6 @@ class AdminAuthorizationMiddleware(BaseHTTPMiddleware):
     """Middleware to ensure only admins can access user management endpoints"""
 
     async def dispatch(self, request: Request, call_next) -> Response:
-        # Check if the path is a user management endpoint
-        path = request.url.path
-
-        # Skip middleware for non-user-management endpoints
-        if not path.startswith(f"{configs.API_V1_STR}/users"):
-            return await call_next(request)
-
-        # For /users endpoints, check admin role
         auth_header = request.headers.get("Authorization")
         if not auth_header or not auth_header.startswith("Bearer "):
             raise HTTPException(
