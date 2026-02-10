@@ -6,6 +6,7 @@ from app.services.user_service import UserService
 from app.schemas.user_schemas import UserCreate, UserUpdate, UserResponse
 from app.schemas.base_schemas import BaseResponse
 from uuid import UUID
+from app.core.auth import get_current_admin_user
 
 router = APIRouter()
 
@@ -19,6 +20,7 @@ async def read_users(
     skip: int = Query(0, ge=0),
     limit: int = Query(100, ge=1, le=100),
     db: AsyncSession = Depends(get_db_session),
+    current_user: UserResponse = Depends(get_current_admin_user),
 ) -> BaseResponse:
     """Get all users - Admin only (enforced by middleware)"""
     user_service = UserService(db)
@@ -32,6 +34,7 @@ async def read_users(
 async def create_user(
     user_data: UserCreate,
     db: AsyncSession = Depends(get_db_session),
+    current_user: UserResponse = Depends(get_current_admin_user),
 ) -> BaseResponse:
     """Create a new user - Admin only (enforced by middleware)"""
     user_service = UserService(db)
@@ -47,6 +50,7 @@ async def create_user(
 async def read_user(
     user_id: UUID,
     db: AsyncSession = Depends(get_db_session),
+    current_user: UserResponse = Depends(get_current_admin_user),
 ) -> BaseResponse:
     """Get a specific user - Admin only (enforced by middleware)"""
     user_service = UserService(db)
@@ -63,6 +67,7 @@ async def update_user(
     user_id: UUID,
     user_data: UserUpdate,
     db: AsyncSession = Depends(get_db_session),
+    current_user: UserResponse = Depends(get_current_admin_user),
 ) -> BaseResponse:
     """Update a user - Admin only (enforced by middleware)"""
     user_service = UserService(db)
@@ -78,6 +83,7 @@ async def update_user(
 async def delete_user(
     user_id: UUID,
     db: AsyncSession = Depends(get_db_session),
+    current_user: UserResponse = Depends(get_current_admin_user),
 ) -> BaseResponse:
     """Delete a user - Admin only (enforced by middleware)"""
     user_service = UserService(db)
