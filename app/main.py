@@ -1,8 +1,12 @@
 from fastapi import FastAPI, Depends
-from app.core.database import get_db_session
+from app.database.database import get_db_session
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import text
 from app.schemas.base_schemas import BaseResponse
+from app.api.v1.router import routers as v1_routers
+from app.core.config import Configs
+
+configs = Configs()
 
 app = FastAPI(
     title="Scraping Task API Service",
@@ -11,10 +15,14 @@ app = FastAPI(
 )
 
 
+app.include_router(router=v1_routers, prefix=configs.API_V1_STR)
+
+
 @app.get(
     path="/",
     description="Welcome endpoint for the Scraping Task API Service",
     response_model=BaseResponse,
+    tags=["general"],
 )
 async def home() -> BaseResponse:
     return {
@@ -30,6 +38,7 @@ async def home() -> BaseResponse:
     path="/health",
     description="Check the health status of the API service",
     response_model=BaseResponse,
+    tags=["general"],
 )
 async def health() -> BaseResponse:
     return {
@@ -44,6 +53,7 @@ async def health() -> BaseResponse:
     path="/health/database",
     description="Check the health status of the database connection",
     response_model=BaseResponse,
+    tags=["general"],
 )
 async def database_health(
     db: AsyncSession = Depends(dependency=get_db_session),
