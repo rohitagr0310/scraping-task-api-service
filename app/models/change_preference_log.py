@@ -3,11 +3,10 @@ ChangePreferenceLog model.
 """
 
 from typing import Any
-from sqlalchemy import Text, DateTime, ForeignKey
+from sqlalchemy import DateTime, ForeignKey
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 from sqlalchemy.orm.properties import MappedColumn
-from sqlalchemy.orm.relationships import _RelationshipDeclared
 from app.database.database import Base
 from sqlalchemy.orm import mapped_column
 
@@ -47,5 +46,5 @@ class ChangePreferenceLog(Base):
     deleted_at: MappedColumn[Any] = mapped_column(DateTime, nullable=True)
 
     # Relationship
-    product: _RelationshipDeclared[Any] = relationship("Products")
-    user: _RelationshipDeclared[Any] = relationship("User")
+    product = relationship("Products")
+    user = relationship("User")
