@@ -3,7 +3,12 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.database.database import get_db_session
 from app.services.user_service import UserService
-from app.schemas.user_schemas import UserCreate, UserUpdate, UserResponse
+from app.schemas.user_schemas import (
+    UserCreate,
+    UserUpdate,
+    UserResponse,
+    AdminPasswordChange,
+)
 from app.schemas.base_schemas import BaseResponse
 from uuid import UUID
 from app.core.auth import get_current_admin_user
@@ -25,7 +30,10 @@ async def read_users(
     """Get all users - Admin only (enforced by middleware)"""
     user_service = UserService(db)
     users: List[UserResponse] = await user_service.get_users(skip=skip, limit=limit)
-    return BaseResponse(message="Users retrieved successfully", data=users)
+    return BaseResponse(
+        message="Users retrieved successfully",
+        data=[user.model_dump() for user in users],
+    )
 
 
 @router.post(
@@ -39,7 +47,7 @@ async def create_user(
     """Create a new user - Admin only (enforced by middleware)"""
     user_service = UserService(db)
     user: UserResponse = await user_service.create_user(user_data)
-    return BaseResponse(message="User created successfully", data=user)
+    return BaseResponse(message="User created successfully", data=user.model_dump())
 
 
 @router.get(
@@ -55,7 +63,7 @@ async def read_user(
     """Get a specific user - Admin only (enforced by middleware)"""
     user_service = UserService(db)
     user: UserResponse = await user_service.get_user_by_id(user_id)
-    return BaseResponse(message="User retrieved successfully", data=user)
+    return BaseResponse(message="User retrieved successfully", data=user.model_dump())
 
 
 @router.put(
@@ -72,7 +80,24 @@ async def update_user(
     """Update a user - Admin only (enforced by middleware)"""
     user_service = UserService(db)
     user: UserResponse = await user_service.update_user(user_id, user_data)
-    return BaseResponse(message="User updated successfully", data=user)
+    return BaseResponse(message="User updated successfully", data=user.model_dump())
+
+
+@router.put(
+    path="/{user_id}/change-password",
+    response_model=BaseResponse,
+    description="Change password for a user - Admin only",
+)
+async def change_user_password(
+    user_id: UUID,
+    password_data: AdminPasswordChange,
+    db: AsyncSession = Depends(get_db_session),
+    current_user: UserResponse = Depends(get_current_admin_user),
+) -> BaseResponse:
+    """Change password for a user - Admin only (enforced by middleware)"""
+    user_service = UserService(db)
+    result: dict = await user_service.change_user_password(user_id, password_data)
+    return BaseResponse(message=result["message"], data=None)
 
 
 @router.delete(
