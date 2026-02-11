@@ -1,13 +1,11 @@
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, update, delete, and_, or_
+from sqlalchemy import select, update, delete, and_
 from sqlalchemy.orm import selectinload
 from app.models.products import Products
 from app.models.product_descriptions import ProductDescriptions
 from app.schemas.product_schemas import (
     ProductCreate,
-    ProductUpdate,
     ProductResponse,
-    ProductDescriptionCreate,
     ProductDescriptionUpdate,
     ProductDescriptionResponse,
     UserProductResponse,
@@ -34,7 +32,7 @@ class ProductService:
                 ProductDescriptions,
                 and_(
                     Products.id == ProductDescriptions.product_id,
-                    ProductDescriptions.is_preferred == True,
+                    ProductDescriptions.is_preferred,
                     ProductDescriptions.deleted_at.is_(None),
                 ),
             )
@@ -74,7 +72,7 @@ class ProductService:
                 ProductDescriptions,
                 and_(
                     Products.id == ProductDescriptions.product_id,
-                    ProductDescriptions.is_preferred == True,
+                    ProductDescriptions.is_preferred,
                     ProductDescriptions.deleted_at.is_(None),
                 ),
             )
@@ -296,7 +294,7 @@ class ProductService:
             select(ProductDescriptions.tool_used).where(
                 and_(
                     ProductDescriptions.product_id == preference_data.product_id,
-                    ProductDescriptions.is_preferred == True,
+                    ProductDescriptions.is_preferred,
                 )
             )
         )
