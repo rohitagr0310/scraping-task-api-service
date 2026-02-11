@@ -93,20 +93,9 @@ class ProductResponse(ProductBase):
 
 
 # User view schemas (only preferred products)
-class UserProductResponse(BaseModel):
+class UserProductResponse(ProductDescriptionBase):
     id: UUID
     url: str
-    name: Optional[str] = None
-    price: Optional[float] = None
-    discount_percent: Optional[int] = None
-    rating: Optional[float] = None
-    rating_count: Optional[int] = None
-    review_count: Optional[int] = None
-    image_url: Optional[str] = None
-    highlights: Optional[Dict[str, Any]] = None
-    description: Optional[str] = None
-    tool_used: str
-    scraped_at: datetime
     created_at: datetime
     updated_at: datetime
 
