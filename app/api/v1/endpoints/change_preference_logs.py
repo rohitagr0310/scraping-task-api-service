@@ -1,0 +1,78 @@
+from typing import List
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy.ext.asyncio import AsyncSession
+from app.database.database import get_db_session
+from app.services.change_preference_log_service import ChangePreferenceLogService
+from app.schemas.change_preference_log_schemas import (
+    ChangePreferenceLogUpdate,
+    ChangePreferenceLogResponse,
+)
+from app.schemas.base_schemas import BaseResponse
+from uuid import UUID
+from app.core.auth import get_current_admin_user
+from app.schemas.user_schemas import UserResponse
+
+router = APIRouter()
+
+
+@router.get(
+    path="/",
+    response_model=BaseResponse,
+    description="Retrieve a list of change preference logs - Admin only",
+)
+async def read_change_preference_logs(
+    skip: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=100),
+    db: AsyncSession = Depends(get_db_session),
+    current_user: UserResponse = Depends(get_current_admin_user),
+) -> BaseResponse:
+    """Get all change preference logs - Admin only"""
+    service = ChangePreferenceLogService(db)
+    logs: List[ChangePreferenceLogResponse] = await service.get_change_preference_logs(
+        skip=skip, limit=limit
+    )
+    return BaseResponse(
+        message="Change preference logs retrieved successfully",
+        data=[log.model_dump() for log in logs],
+    )
+
+
+@router.get(
+    path="/{log_id}",
+    response_model=BaseResponse,
+    description="Retrieve a change preference log by ID - Admin only",
+)
+async def read_change_preference_log(
+    log_id: UUID,
+    db: AsyncSession = Depends(get_db_session),
+    current_user: UserResponse = Depends(get_current_admin_user),
+) -> BaseResponse:
+    """Get a specific change preference log - Admin only"""
+    service = ChangePreferenceLogService(db)
+    log: ChangePreferenceLogResponse = await service.get_change_preference_log_by_id(
+        log_id
+    )
+    return BaseResponse(
+        message="Change preference log retrieved successfully", data=log.model_dump()
+    )
+
+
+@router.put(
+    path="/{log_id}",
+    response_model=BaseResponse,
+    description="Update a change preference log by ID - Admin only",
+)
+async def update_change_preference_log(
+    log_id: UUID,
+    log_data: ChangePreferenceLogUpdate,
+    db: AsyncSession = Depends(get_db_session),
+    current_user: UserResponse = Depends(get_current_admin_user),
+) -> BaseResponse:
+    """Update a change preference log - Admin only"""
+    service = ChangePreferenceLogService(db)
+    log: ChangePreferenceLogResponse = await service.update_change_preference_log(
+        log_id, log_data
+    )
+    return BaseResponse(
+        message="Change preference log updated successfully", data=log.model_dump()
+    )
