@@ -66,7 +66,7 @@ class ProductBase(BaseModel):
 
 class ProductCreate(BaseModel):
     url: str
-    tool_used: str
+    tool_used: str = "MANUAL"
     name: Optional[str] = None
     price: Optional[float] = None
     discount_percent: Optional[int] = None

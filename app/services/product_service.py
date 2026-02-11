@@ -196,15 +196,24 @@ class ProductService:
             )
 
         # Create the product
-        product = Products(url=product_data.url)
-        self.db.add(product)
-        await self.db.flush()  # Get the product ID
+        # 1. Check for existing product
+        result = await self.db.execute(
+            select(Products).where(Products.url == product_data.url)
+        )
+        product = result.scalar_one_or_none()
 
-        # Create the product description
-        desc = ProductDescriptions(
+        is_new_product = product is None
+
+        if is_new_product:
+            product = Products(url=product_data.url)
+            self.db.add(product)
+            # Flush to populate product.id for the description foreign key
+            await self.db.flush()
+
+        new_description = ProductDescriptions(
             product_id=product.id,
             tool_used=product_data.tool_used,
-            run_id=None,  # Manual entry
+            run_id=None,
             name=product_data.name,
             price=product_data.price,
             discount_percent=product_data.discount_percent,
@@ -214,9 +223,10 @@ class ProductService:
             image_url=product_data.image_url,
             highlights=product_data.highlights,
             description=product_data.description,
-            is_preferred=False,  # Manual entries start as not preferred
+            is_preferred=is_new_product,  # True if new, False if existed
         )
-        self.db.add(desc)
+
+        self.db.add(new_description)
 
         await self.db.commit()
         await self.db.refresh(product)
