@@ -1,0 +1,340 @@
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select, update, delete, and_, or_
+from sqlalchemy.orm import selectinload
+from app.models.products import Products
+from app.models.product_descriptions import ProductDescriptions
+from app.schemas.product_schemas import (
+    ProductCreate,
+    ProductUpdate,
+    ProductResponse,
+    ProductDescriptionCreate,
+    ProductDescriptionUpdate,
+    ProductDescriptionResponse,
+    UserProductResponse,
+    AdminProductResponse,
+    SetPreferenceRequest,
+)
+from fastapi import HTTPException
+from typing import List, Optional
+from uuid import UUID
+
+
+class ProductService:
+    def __init__(self, db: AsyncSession):
+        self.db: AsyncSession = db
+
+    # User APIs - Read-only, preferred products only
+    async def get_user_products(
+        self, skip: int = 0, limit: int = 100
+    ) -> List[UserProductResponse]:
+        # Get products with their preferred descriptions
+        result = await self.db.execute(
+            select(Products, ProductDescriptions)
+            .join(
+                ProductDescriptions,
+                and_(
+                    Products.id == ProductDescriptions.product_id,
+                    ProductDescriptions.is_preferred == True,
+                    ProductDescriptions.deleted_at.is_(None),
+                ),
+            )
+            .where(Products.deleted_at.is_(None))
+            .offset(skip)
+            .limit(limit)
+        )
+        products = result.all()
+
+        user_products = []
+        for product, desc in products:
+            user_products.append(
+                UserProductResponse(
+                    id=product.id,
+                    url=product.url,
+                    name=desc.name,
+                    price=desc.price,
+                    discount_percent=desc.discount_percent,
+                    rating=desc.rating,
+                    rating_count=desc.rating_count,
+                    review_count=desc.review_count,
+                    image_url=desc.image_url,
+                    highlights=desc.highlights,
+                    description=desc.description,
+                    tool_used=desc.tool_used,
+                    scraped_at=desc.scraped_at,
+                    created_at=product.created_at,
+                    updated_at=product.updated_at,
+                )
+            )
+        return user_products
+
+    async def get_user_product_by_id(self, product_id: UUID) -> UserProductResponse:
+        result = await self.db.execute(
+            select(Products, ProductDescriptions)
+            .join(
+                ProductDescriptions,
+                and_(
+                    Products.id == ProductDescriptions.product_id,
+                    ProductDescriptions.is_preferred == True,
+                    ProductDescriptions.deleted_at.is_(None),
+                ),
+            )
+            .where(and_(Products.id == product_id, Products.deleted_at.is_(None)))
+        )
+        product_data = result.first()
+        if not product_data:
+            raise HTTPException(
+                status_code=404,
+                detail="Product not found or no preferred version available",
+            )
+
+        product, desc = product_data
+        return UserProductResponse(
+            id=product.id,
+            url=product.url,
+            name=desc.name,
+            price=desc.price,
+            discount_percent=desc.discount_percent,
+            rating=desc.rating,
+            rating_count=desc.rating_count,
+            review_count=desc.review_count,
+            image_url=desc.image_url,
+            highlights=desc.highlights,
+            description=desc.description,
+            tool_used=desc.tool_used,
+            scraped_at=desc.scraped_at,
+            created_at=product.created_at,
+            updated_at=product.updated_at,
+        )
+
+    # Admin APIs - Full CRUD
+    async def get_admin_products(
+        self, skip: int = 0, limit: int = 100
+    ) -> List[AdminProductResponse]:
+        result = await self.db.execute(
+            select(Products)
+            .options(selectinload(Products.product_descriptions))
+            .where(Products.deleted_at.is_(None))
+            .offset(skip)
+            .limit(limit)
+        )
+        products = result.scalars().all()
+
+        admin_products = []
+        for product in products:
+            # Filter out deleted descriptions
+            active_descriptions = [
+                desc for desc in product.product_descriptions if desc.deleted_at is None
+            ]
+            admin_products.append(
+                AdminProductResponse(
+                    id=product.id,
+                    url=product.url,
+                    created_at=product.created_at,
+                    updated_at=product.updated_at,
+                    deleted_at=product.deleted_at,
+                    product_descriptions=[
+                        ProductDescriptionResponse.from_orm(desc)
+                        for desc in active_descriptions
+                    ],
+                )
+            )
+        return admin_products
+
+    async def get_admin_product_by_id(self, product_id: UUID) -> AdminProductResponse:
+        result = await self.db.execute(
+            select(Products)
+            .options(selectinload(Products.product_descriptions))
+            .where(and_(Products.id == product_id, Products.deleted_at.is_(None)))
+        )
+        product = result.scalar_one_or_none()
+        if not product:
+            raise HTTPException(status_code=404, detail="Product not found")
+
+        # Filter out deleted descriptions
+        active_descriptions = [
+            desc for desc in product.product_descriptions if desc.deleted_at is None
+        ]
+        return AdminProductResponse(
+            id=product.id,
+            url=product.url,
+            created_at=product.created_at,
+            updated_at=product.updated_at,
+            deleted_at=product.deleted_at,
+            product_descriptions=[
+                ProductDescriptionResponse.from_orm(desc)
+                for desc in active_descriptions
+            ],
+        )
+
+    async def create_product(self, product_data: ProductCreate) -> ProductResponse:
+        # Check if URL already exists
+        result = await self.db.execute(
+            select(Products).where(
+                Products.url == product_data.url, Products.deleted_at.is_(None)
+            )
+        )
+        existing = result.scalar_one_or_none()
+        if existing:
+            raise HTTPException(
+                status_code=400, detail="Product with this URL already exists"
+            )
+
+        # Check if tool-specific data already exists for this URL
+        result = await self.db.execute(
+            select(ProductDescriptions).where(
+                and_(
+                    ProductDescriptions.tool_used == product_data.tool_used,
+                    ProductDescriptions.product_id.in_(
+                        select(Products.id).where(Products.url == product_data.url)
+                    ),
+                )
+            )
+        )
+        existing_desc = result.scalar_one_or_none()
+        if existing_desc:
+            raise HTTPException(
+                status_code=400,
+                detail="Product description for this tool already exists",
+            )
+
+        # Create the product
+        product = Products(url=product_data.url)
+        self.db.add(product)
+        await self.db.flush()  # Get the product ID
+
+        # Create the product description
+        desc = ProductDescriptions(
+            product_id=product.id,
+            tool_used=product_data.tool_used,
+            run_id=None,  # Manual entry
+            name=product_data.name,
+            price=product_data.price,
+            discount_percent=product_data.discount_percent,
+            rating=product_data.rating,
+            rating_count=product_data.rating_count,
+            review_count=product_data.review_count,
+            image_url=product_data.image_url,
+            highlights=product_data.highlights,
+            description=product_data.description,
+            is_preferred=False,  # Manual entries start as not preferred
+        )
+        self.db.add(desc)
+
+        await self.db.commit()
+        await self.db.refresh(product)
+        return ProductResponse.from_orm(product)
+
+    async def update_product_description(
+        self, product_id: UUID, tool_used: str, update_data: ProductDescriptionUpdate
+    ) -> ProductDescriptionResponse:
+        # Find the specific product description
+        result = await self.db.execute(
+            select(ProductDescriptions).where(
+                and_(
+                    ProductDescriptions.product_id == product_id,
+                    ProductDescriptions.tool_used == tool_used,
+                    ProductDescriptions.deleted_at.is_(None),
+                )
+            )
+        )
+        desc = result.scalar_one_or_none()
+        if not desc:
+            raise HTTPException(status_code=404, detail="Product description not found")
+
+        update_dict = update_data.dict(exclude_unset=True)
+        if update_dict:
+            await self.db.execute(
+                update(ProductDescriptions)
+                .where(
+                    and_(
+                        ProductDescriptions.product_id == product_id,
+                        ProductDescriptions.tool_used == tool_used,
+                    )
+                )
+                .values(**update_dict)
+            )
+            await self.db.commit()
+            await self.db.refresh(desc)
+        return ProductDescriptionResponse.from_orm(desc)
+
+    async def delete_product_description(
+        self, product_id: UUID, tool_used: str
+    ) -> dict:
+        # Find the specific product description
+        result = await self.db.execute(
+            select(ProductDescriptions).where(
+                and_(
+                    ProductDescriptions.product_id == product_id,
+                    ProductDescriptions.tool_used == tool_used,
+                    ProductDescriptions.deleted_at.is_(None),
+                )
+            )
+        )
+        desc = result.scalar_one_or_none()
+        if not desc:
+            raise HTTPException(status_code=404, detail="Product description not found")
+
+        # If this was preferred, we need to handle preference reassignment
+        # But according to docs, admin must reassign preference manually
+
+        await self.db.execute(
+            delete(ProductDescriptions).where(
+                and_(
+                    ProductDescriptions.product_id == product_id,
+                    ProductDescriptions.tool_used == tool_used,
+                )
+            )
+        )
+        await self.db.commit()
+        return {"message": "Product description deleted successfully"}
+
+    async def set_preferred_tool(
+        self, preference_data: SetPreferenceRequest, changed_by: Optional[UUID] = None
+    ) -> dict:
+        # First, get the current preferred tool for logging
+        old_preferred_result = await self.db.execute(
+            select(ProductDescriptions.tool_used).where(
+                and_(
+                    ProductDescriptions.product_id == preference_data.product_id,
+                    ProductDescriptions.is_preferred == True,
+                )
+            )
+        )
+        old_tool = old_preferred_result.scalar_one_or_none()
+
+        # Unset all preferences for this product
+        await self.db.execute(
+            update(ProductDescriptions)
+            .where(ProductDescriptions.product_id == preference_data.product_id)
+            .values(is_preferred=False)
+        )
+
+        # Set the new preferred tool
+        result = await self.db.execute(
+            update(ProductDescriptions)
+            .where(
+                and_(
+                    ProductDescriptions.product_id == preference_data.product_id,
+                    ProductDescriptions.tool_used == preference_data.tool_used,
+                )
+            )
+            .values(is_preferred=True)
+            .returning(ProductDescriptions)
+        )
+        updated_desc = result.scalar_one_or_none()
+        if not updated_desc:
+            raise HTTPException(status_code=404, detail="Product description not found")
+
+        # Log the change
+        from app.models.change_preference_log import ChangePreferenceLog
+
+        log_entry = ChangePreferenceLog(
+            product_id=preference_data.product_id,
+            old_preferred_tool=old_tool,
+            new_preferred_tool=preference_data.tool_used,
+            changed_by=changed_by,
+        )
+        self.db.add(log_entry)
+
+        await self.db.commit()
+        return {"message": "Preferred tool set successfully"}
