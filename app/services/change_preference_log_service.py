@@ -42,29 +42,17 @@ class ChangePreferenceLogService:
         logs = result.scalars().all()
         return [ChangePreferenceLogResponse.from_orm(log) for log in logs]
 
-    async def update_change_preference_log(
-        self, log_id: UUID, update_data: ChangePreferenceLogUpdate
-    ) -> ChangePreferenceLogResponse:
-        # Verify log exists
+    async def get_change_preference_logs_for_product(
+        self, product_id: UUID, skip: int = 0, limit: int = 100
+    ) -> List[ChangePreferenceLogResponse]:
         result = await self.db.execute(
-            select(ChangePreferenceLog).where(
-                ChangePreferenceLog.id == log_id,
+            select(ChangePreferenceLog)
+            .where(
+                ChangePreferenceLog.product_id == product_id,
                 ChangePreferenceLog.deleted_at.is_(None),
             )
+            .offset(skip)
+            .limit(limit)
         )
-        log = result.scalar_one_or_none()
-        if not log:
-            raise HTTPException(
-                status_code=404, detail="Change preference log not found"
-            )
-
-        update_dict = update_data.dict(exclude_unset=True)
-        if update_dict:
-            await self.db.execute(
-                update(ChangePreferenceLog)
-                .where(ChangePreferenceLog.id == log_id)
-                .values(**update_dict)
-            )
-            await self.db.commit()
-            await self.db.refresh(log)
-        return ChangePreferenceLogResponse.from_orm(log)
+        logs = result.scalars().all()
+        return [ChangePreferenceLogResponse.from_orm(log) for log in logs]

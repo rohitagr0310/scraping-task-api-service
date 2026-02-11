@@ -1,16 +1,15 @@
 from typing import List
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Path, Query, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select
 from app.database.database import get_db_session
 from app.services.change_preference_log_service import ChangePreferenceLogService
-from app.schemas.change_preference_log_schemas import (
-    ChangePreferenceLogUpdate,
-    ChangePreferenceLogResponse,
-)
+from app.schemas.change_preference_log_schemas import ChangePreferenceLogResponse
 from app.schemas.base_schemas import BaseResponse
 from uuid import UUID
 from app.core.auth import get_current_admin_user
 from app.schemas.user_schemas import UserResponse
+from app.models.products import Products
 
 router = APIRouter()
 
@@ -72,30 +71,43 @@ async def read_change_preference_log(
     )
 
 
-@router.put(
-    path="/{log_id}",
+@router.get(
+    path="/product/{product_id}",
     response_model=BaseResponse,
-    summary="Update Change Preference Log",
-    description="Update a change preference log by ID - Admin only",
+    summary="Get Change Preference Logs for Product",
+    description="Retrieve all change preference logs for a specific product - Admin only",
     responses={
-        200: {"description": "Log updated successfully"},
+        200: {"description": "Logs retrieved successfully"},
         401: {"description": "Unauthorized"},
         403: {"description": "Forbidden"},
-        404: {"description": "Log not found"},
-        422: {"description": "Validation error"},
+        404: {"description": "Product not found"},
     },
 )
-async def update_change_preference_log(
-    log_id: UUID,
-    log_data: ChangePreferenceLogUpdate,
+async def read_change_preference_logs_for_product(
+    product_id: UUID = Path(..., description="ID of the product to retrieve logs for"),
+    skip: int = Query(0, ge=0, description="Number of records to skip for pagination"),
+    limit: int = Query(
+        100, ge=1, le=100, description="Maximum number of records to return"
+    ),
     db: AsyncSession = Depends(get_db_session),
     current_user: UserResponse = Depends(get_current_admin_user),
 ) -> BaseResponse:
-    """Update a change preference log - Admin only"""
+    """Get all change preference logs for a specific product - Admin only"""
+    # Check if product exists
+    product_result = await db.execute(
+        select(Products).where(Products.id == product_id, Products.deleted_at.is_(None))
+    )
+    product = product_result.scalar_one_or_none()
+    if not product:
+        raise HTTPException(status_code=404, detail="Product not found")
+
     service = ChangePreferenceLogService(db)
-    log: ChangePreferenceLogResponse = await service.update_change_preference_log(
-        log_id, log_data
+    logs: List[
+        ChangePreferenceLogResponse
+    ] = await service.get_change_preference_logs_for_product(
+        product_id=product_id, skip=skip, limit=limit
     )
     return BaseResponse(
-        message="Change preference log updated successfully", data=log.model_dump()
+        message="Change preference logs for product retrieved successfully",
+        data=[log.model_dump() for log in logs],
     )
