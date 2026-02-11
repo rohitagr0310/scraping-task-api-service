@@ -9,6 +9,6 @@ activity_type_enum = ENUM(
     "FIELD_MISSING", "PRODUCT_NOT_FOUND", name="activity_type_enum"
 )
 scraping_tool_enum = ENUM(
-    "BEAUTIFULSOUP", "SCRAPY", "PLAYWRIGHT", "SELENIUM", name="scraping_tool"
+    "BEAUTIFULSOUP", "SCRAPY", "PLAYWRIGHT", "SELENIUM", "MANUAL", name="scraping_tool"
 )
 user_role_enum = ENUM("admin", "user", name="user_role")
