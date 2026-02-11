@@ -18,11 +18,19 @@ router = APIRouter()
 @router.get(
     path="/",
     response_model=BaseResponse,
-    description="Retrieve a list of change preference logs - Admin only",
+    summary="Get Change Preference Logs",
+    description="Retrieve a paginated list of change preference logs - Admin only",
+    responses={
+        200: {"description": "Logs retrieved successfully"},
+        401: {"description": "Unauthorized"},
+        403: {"description": "Forbidden"},
+    },
 )
 async def read_change_preference_logs(
-    skip: int = Query(0, ge=0),
-    limit: int = Query(100, ge=1, le=100),
+    skip: int = Query(0, ge=0, description="Number of records to skip for pagination"),
+    limit: int = Query(
+        100, ge=1, le=100, description="Maximum number of records to return"
+    ),
     db: AsyncSession = Depends(get_db_session),
     current_user: UserResponse = Depends(get_current_admin_user),
 ) -> BaseResponse:
@@ -40,7 +48,14 @@ async def read_change_preference_logs(
 @router.get(
     path="/{log_id}",
     response_model=BaseResponse,
-    description="Retrieve a change preference log by ID - Admin only",
+    summary="Get Change Preference Log by ID",
+    description="Retrieve a specific change preference log by its ID - Admin only",
+    responses={
+        200: {"description": "Log retrieved successfully"},
+        401: {"description": "Unauthorized"},
+        403: {"description": "Forbidden"},
+        404: {"description": "Log not found"},
+    },
 )
 async def read_change_preference_log(
     log_id: UUID,
@@ -60,7 +75,15 @@ async def read_change_preference_log(
 @router.put(
     path="/{log_id}",
     response_model=BaseResponse,
+    summary="Update Change Preference Log",
     description="Update a change preference log by ID - Admin only",
+    responses={
+        200: {"description": "Log updated successfully"},
+        401: {"description": "Unauthorized"},
+        403: {"description": "Forbidden"},
+        404: {"description": "Log not found"},
+        422: {"description": "Validation error"},
+    },
 )
 async def update_change_preference_log(
     log_id: UUID,

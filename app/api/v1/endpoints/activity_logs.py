@@ -15,11 +15,19 @@ router = APIRouter()
 @router.get(
     path="/",
     response_model=BaseResponse,
+    summary="Get Activity Logs",
     description="Retrieve a list of activity logs - Admin only",
+    responses={
+        200: {"description": "Activity logs retrieved successfully"},
+        401: {"description": "Unauthorized"},
+        403: {"description": "Forbidden"},
+    },
 )
 async def read_activity_logs(
-    skip: int = Query(0, ge=0),
-    limit: int = Query(100, ge=1, le=100),
+    skip: int = Query(0, ge=0, description="Number of records to skip for pagination"),
+    limit: int = Query(
+        100, ge=1, le=100, description="Maximum number of records to return"
+    ),
     db: AsyncSession = Depends(get_db_session),
     current_user: UserResponse = Depends(get_current_admin_user),
 ) -> BaseResponse:
@@ -37,7 +45,13 @@ async def read_activity_logs(
 @router.get(
     path="/{activity_log_id}",
     response_model=BaseResponse,
+    summary="Get Activity Log by ID",
     description="Retrieve an activity log by ID - Admin only",
+    responses={
+        200: {"description": "Activity log retrieved successfully"},
+        401: {"description": "Unauthorized"},
+        403: {"description": "Forbidden"},
+    },
 )
 async def read_activity_log(
     activity_log_id: UUID,
@@ -55,7 +69,13 @@ async def read_activity_log(
 @router.put(
     path="/{activity_log_id}",
     response_model=BaseResponse,
+    summary="Update Activity Log",
     description="Update an activity log by ID - Admin only",
+    responses={
+        200: {"description": "Activity log updated successfully"},
+        401: {"description": "Unauthorized"},
+        403: {"description": "Forbidden"},
+    },
 )
 async def update_activity_log(
     activity_log_id: UUID,
