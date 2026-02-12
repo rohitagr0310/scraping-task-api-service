@@ -11,7 +11,13 @@ router = APIRouter()
 @router.post(
     path="/login",
     response_model=BaseResponse,
-    description="Authenticate user and return access token",
+    summary="User Login",
+    description="Authenticate a user with email and password, returning an access token.",
+    responses={
+        200: {"description": "Login successful, token returned"},
+        401: {"description": "Invalid credentials"},
+        422: {"description": "Validation error"},
+    },
 )
 async def login(
     login_data: LoginRequest, db: AsyncSession = Depends(dependency=get_db_session)

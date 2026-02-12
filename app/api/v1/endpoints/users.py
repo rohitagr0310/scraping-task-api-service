@@ -19,11 +19,19 @@ router = APIRouter()
 @router.get(
     path="/",
     response_model=BaseResponse,
+    summary="Get Users",
     description="Retrieve a list of users with pagination - Admin only",
+    responses={
+        200: {"description": "Users retrieved successfully"},
+        401: {"description": "Unauthorized"},
+        403: {"description": "Forbidden"},
+    },
 )
 async def read_users(
-    skip: int = Query(0, ge=0),
-    limit: int = Query(100, ge=1, le=100),
+    skip: int = Query(0, ge=0, description="Number of users to skip for pagination"),
+    limit: int = Query(
+        100, ge=1, le=100, description="Maximum number of users to return"
+    ),
     db: AsyncSession = Depends(get_db_session),
     current_user: UserResponse = Depends(get_current_admin_user),
 ) -> BaseResponse:
@@ -37,7 +45,16 @@ async def read_users(
 
 
 @router.post(
-    path="/", response_model=BaseResponse, description="Create a new user - Admin only"
+    path="/",
+    response_model=BaseResponse,
+    summary="Create User",
+    description="Create a new user - Admin only",
+    responses={
+        200: {"description": "User created successfully"},
+        401: {"description": "Unauthorized"},
+        403: {"description": "Forbidden"},
+        422: {"description": "Validation error"},
+    },
 )
 async def create_user(
     user_data: UserCreate,
@@ -53,7 +70,14 @@ async def create_user(
 @router.get(
     path="/{user_id}",
     response_model=BaseResponse,
+    summary="Get User by ID",
     description="Retrieve a user by ID - Admin only",
+    responses={
+        200: {"description": "User retrieved successfully"},
+        401: {"description": "Unauthorized"},
+        403: {"description": "Forbidden"},
+        404: {"description": "User not found"},
+    },
 )
 async def read_user(
     user_id: UUID,
@@ -69,7 +93,15 @@ async def read_user(
 @router.put(
     path="/{user_id}",
     response_model=BaseResponse,
+    summary="Update User",
     description="Update a user by ID - Admin only",
+    responses={
+        200: {"description": "User updated successfully"},
+        401: {"description": "Unauthorized"},
+        403: {"description": "Forbidden"},
+        404: {"description": "User not found"},
+        422: {"description": "Validation error"},
+    },
 )
 async def update_user(
     user_id: UUID,
@@ -86,7 +118,15 @@ async def update_user(
 @router.put(
     path="/{user_id}/change-password",
     response_model=BaseResponse,
+    summary="Change User Password",
     description="Change password for a user - Admin only",
+    responses={
+        200: {"description": "Password changed successfully"},
+        401: {"description": "Unauthorized"},
+        403: {"description": "Forbidden"},
+        404: {"description": "User not found"},
+        422: {"description": "Validation error"},
+    },
 )
 async def change_user_password(
     user_id: UUID,
