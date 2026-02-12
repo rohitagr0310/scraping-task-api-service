@@ -1,6 +1,4 @@
 import pytest
-from app.models.user import User
-from app.core.auth import get_password_hash
 
 
 @pytest.mark.asyncio
