@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from app.main import app
 from app.database.database import get_db_session, Base
 from app.models.user import User
-from app.core.auth import get_password_hash, create_access_token
+from app.utils.auth import get_password_hash, create_access_token
 from app.models.products import Products
 import os
 from dotenv import load_dotenv
