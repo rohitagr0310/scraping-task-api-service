@@ -2,7 +2,7 @@ from typing import Literal, Tuple
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import Result, select
 from app.models.user import User
-from app.core.auth import verify_password, create_access_token
+from app.utils.auth import verify_password, create_access_token
 from app.schemas.auth_schemas import LoginRequest
 from fastapi import HTTPException, status
 from datetime import timedelta
