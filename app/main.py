@@ -10,6 +10,7 @@ from app.schemas.base_schemas import (
 )
 from app.api.v1.router import routers as v1_routers
 from app.core.config import Configs
+from app.utils.error_formatter import format_validation_errors
 
 configs = Configs()
 
@@ -32,10 +33,11 @@ async def http_exception_handler(request, exc: HTTPException) -> JSONResponse:
 async def validation_exception_handler(
     request, exc: RequestValidationError
 ) -> JSONResponse:
+    formatted_errors = format_validation_errors(exc.errors())
     return JSONResponse(
         status_code=422,
         content=ValidationErrorResponse(
-            message="Validation error", data={"errors": exc.errors()}
+            message="Validation error", data={"errors": formatted_errors}
         ).model_dump(),
     )
 
@@ -51,22 +53,6 @@ async def general_exception_handler(request, exc: Exception) -> JSONResponse:
 
 
 app.include_router(router=v1_routers, prefix=configs.API_V1_STR)
-
-
-@app.get(
-    path="/",
-    description="Welcome endpoint for the Scraping Task API Service",
-    response_model=BaseResponse,
-    tags=["general"],
-)
-async def home() -> BaseResponse:
-    return {
-        "message": "Welcome to the Scraping Task API Service!",
-        "data": {
-            "version": "1.0.0",
-            "description": "API service for managing scraping tasks",
-        },
-    }
 
 
 @app.get(
