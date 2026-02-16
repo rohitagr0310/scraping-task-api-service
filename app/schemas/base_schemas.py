@@ -51,7 +51,7 @@ class InternalServerErrorResponse(BaseModel):
             "examples": [
                 {
                     "message": "Internal server error",
-                    "data": None,
+                    "data": {},
                 }
             ]
         }
@@ -67,7 +67,7 @@ class UnauthorizedResponse(BaseModel):
             "examples": [
                 {
                     "message": "Unauthorized",
-                    "data": None,
+                    "data": {},
                 }
             ]
         }
@@ -83,7 +83,7 @@ class ForbiddenResponse(BaseModel):
             "examples": [
                 {
                     "message": "Forbidden",
-                    "data": None,
+                    "data": {},
                 }
             ]
         }

@@ -10,6 +10,7 @@ from app.schemas.user_schemas import (
     AdminPasswordChange,
 )
 from app.schemas.base_schemas import BaseResponse
+from app.core.responses import ADMIN_RESPONSES, ADMIN_CRUD_RESPONSES
 from uuid import UUID
 from app.core.auth import get_current_admin_user
 
@@ -21,6 +22,7 @@ router = APIRouter()
     response_model=BaseResponse,
     summary="Get Users",
     description="Retrieve a list of users with pagination - Admin only",
+    responses=ADMIN_RESPONSES,
 )
 async def read_users(
     skip: int = Query(0, ge=0, description="Number of users to skip for pagination"),
@@ -45,6 +47,7 @@ async def read_users(
     summary="Create User",
     description="Create a new user - Admin only",
     responses={
+        **ADMIN_CRUD_RESPONSES,
         400: {"description": "Username already registered"},
     },
 )
@@ -64,6 +67,7 @@ async def create_user(
     response_model=BaseResponse,
     summary="Get User by ID",
     description="Retrieve a user by ID - Admin only",
+    responses=ADMIN_CRUD_RESPONSES,
 )
 async def read_user(
     user_id: UUID,
@@ -81,6 +85,7 @@ async def read_user(
     response_model=BaseResponse,
     summary="Update User",
     description="Update a user by ID - Admin only",
+    responses=ADMIN_CRUD_RESPONSES,
 )
 async def update_user(
     user_id: UUID,
@@ -99,6 +104,7 @@ async def update_user(
     response_model=BaseResponse,
     summary="Change User Password",
     description="Change password for a user - Admin only",
+    responses=ADMIN_CRUD_RESPONSES,
 )
 async def change_user_password(
     user_id: UUID,
@@ -117,6 +123,7 @@ async def change_user_password(
     response_model=BaseResponse,
     description="Delete a user by ID - Admin only",
     responses={
+        **ADMIN_CRUD_RESPONSES,
         400: {"description": "Cannot delete your own admin account"},
     },
 )

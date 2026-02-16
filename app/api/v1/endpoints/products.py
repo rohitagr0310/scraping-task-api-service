@@ -12,6 +12,7 @@ from app.schemas.product_schemas import (
     SetPreferenceRequest,
 )
 from app.schemas.base_schemas import BaseResponse
+from app.core.responses import COMMON_RESPONSES, ADMIN_RESPONSES, ADMIN_CRUD_RESPONSES
 from uuid import UUID
 from app.core.auth import get_current_user, get_current_admin_user
 from app.schemas.user_schemas import UserResponse
@@ -26,6 +27,7 @@ router = APIRouter()
     response_model=BaseResponse,
     summary="Get Preferred Products",
     description="Retrieve a list of preferred products - User access",
+    responses=COMMON_RESPONSES,
 )
 async def read_user_products(
     skip: int = Query(0, ge=0, description="Number of products to skip for pagination"),
@@ -51,6 +53,10 @@ async def read_user_products(
     response_model=BaseResponse,
     summary="Get Preferred Product by ID",
     description="Retrieve a preferred product by ID - User access",
+    responses={
+        **COMMON_RESPONSES,
+        404: {"model": BaseResponse, "description": "Product not found"},
+    },
 )
 async def read_user_product(
     product_id: UUID,
@@ -74,6 +80,7 @@ admin_router = APIRouter()
     response_model=BaseResponse,
     summary="Get All Products",
     description="Retrieve a list of all products with tool-specific data - Admin only",
+    responses=ADMIN_RESPONSES,
 )
 async def read_admin_products(
     skip: int = Query(0, ge=0, description="Number of products to skip for pagination"),
@@ -99,6 +106,7 @@ async def read_admin_products(
     response_model=BaseResponse,
     summary="Get Product by ID",
     description="Retrieve a product by ID with all tool-specific data - Admin only",
+    responses=ADMIN_CRUD_RESPONSES,
 )
 async def read_admin_product(
     product_id: UUID,
@@ -118,6 +126,7 @@ async def read_admin_product(
     response_model=BaseResponse,
     summary="Create Product",
     description="Create a new product - Admin only",
+    responses=ADMIN_CRUD_RESPONSES,
 )
 async def create_product(
     product_data: ProductCreate,
@@ -137,6 +146,7 @@ async def create_product(
     response_model=BaseResponse,
     summary="Update Product Description",
     description="Update product data for a specific tool - Admin only",
+    responses=ADMIN_CRUD_RESPONSES,
 )
 async def update_product_description(
     product_id: UUID,
@@ -158,6 +168,7 @@ async def update_product_description(
     response_model=BaseResponse,
     summary="Delete Product Description",
     description="Delete product tool data - Admin only",
+    responses=ADMIN_CRUD_RESPONSES,
 )
 async def delete_product_description(
     product_id: UUID,
@@ -176,6 +187,7 @@ async def delete_product_description(
     response_model=BaseResponse,
     summary="Set Preferred Tool",
     description="Set preferred tool for a product - Admin only",
+    responses=ADMIN_CRUD_RESPONSES,
 )
 async def set_preferred_tool(
     preference_data: SetPreferenceRequest,

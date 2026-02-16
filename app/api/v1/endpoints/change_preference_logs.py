@@ -6,6 +6,7 @@ from app.database.database import get_db_session
 from app.services.change_preference_log_service import ChangePreferenceLogService
 from app.schemas.change_preference_log_schemas import ChangePreferenceLogResponse
 from app.schemas.base_schemas import BaseResponse
+from app.core.responses import ADMIN_RESPONSES, ADMIN_CRUD_RESPONSES
 from uuid import UUID
 from app.core.auth import get_current_admin_user
 from app.schemas.user_schemas import UserResponse
@@ -19,6 +20,7 @@ router = APIRouter()
     response_model=BaseResponse,
     summary="Get Change Preference Logs",
     description="Retrieve a paginated list of change preference logs - Admin only",
+    responses=ADMIN_RESPONSES,
 )
 async def read_change_preference_logs(
     skip: int = Query(0, ge=0, description="Number of records to skip for pagination"),
@@ -44,6 +46,7 @@ async def read_change_preference_logs(
     response_model=BaseResponse,
     summary="Get Change Preference Log by ID",
     description="Retrieve a specific change preference log by its ID - Admin only",
+    responses=ADMIN_CRUD_RESPONSES,
 )
 async def read_change_preference_log(
     log_id: UUID,
@@ -65,6 +68,7 @@ async def read_change_preference_log(
     response_model=BaseResponse,
     summary="Get Change Preference Logs for Product",
     description="Retrieve all change preference logs for a specific product - Admin only",
+    responses=ADMIN_CRUD_RESPONSES,
 )
 async def read_change_preference_logs_for_product(
     product_id: UUID = Path(..., description="ID of the product to retrieve logs for"),

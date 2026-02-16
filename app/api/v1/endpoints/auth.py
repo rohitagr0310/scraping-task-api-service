@@ -4,6 +4,7 @@ from app.database.database import get_db_session
 from app.services.auth_service import AuthService
 from app.schemas.auth_schemas import LoginRequest
 from app.schemas.base_schemas import BaseResponse
+from app.core.responses import PUBLIC_RESPONSES, COMMON_RESPONSES
 from app.utils.auth import get_current_user
 from app.schemas.user_schemas import UserResponse
 from app.models.user import User
@@ -16,6 +17,7 @@ router = APIRouter()
     response_model=BaseResponse,
     summary="User Login",
     description="Authenticate a user with email and password, returning an access token.",
+    responses=PUBLIC_RESPONSES,
 )
 async def login(
     login_data: LoginRequest, db: AsyncSession = Depends(dependency=get_db_session)
@@ -30,6 +32,7 @@ async def login(
     response_model=BaseResponse,
     summary="Get Current User",
     description="Retrieve the currently authenticated user's information.",
+    responses=COMMON_RESPONSES,
 )
 async def get_current_user_info(
     db: AsyncSession = Depends(dependency=get_db_session),

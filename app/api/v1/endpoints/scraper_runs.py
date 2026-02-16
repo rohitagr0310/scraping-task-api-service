@@ -5,6 +5,7 @@ from app.database.database import get_db_session
 from app.services.scraper_runs_metadata_service import ScraperRunsMetadataService
 from app.schemas.scraper_runs_metadata_schemas import ScraperRunsMetadataResponse
 from app.schemas.base_schemas import BaseResponse
+from app.core.responses import ADMIN_RESPONSES
 from app.core.auth import get_current_admin_user
 from app.schemas.user_schemas import UserResponse
 
@@ -16,6 +17,7 @@ router = APIRouter()
     response_model=BaseResponse,
     summary="Get Scraper Runs",
     description="Retrieve a list of scraper runs metadata - Admin only",
+    responses=ADMIN_RESPONSES,
 )
 async def read_scraper_runs(
     skip: int = Query(0, ge=0, description="Number of runs to skip for pagination"),

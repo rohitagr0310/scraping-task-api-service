@@ -5,6 +5,7 @@ from app.database.database import get_db_session
 from app.services.activity_log_service import ActivityLogService
 from app.schemas.activity_log_schemas import ActivityLogUpdate, ActivityLogResponse
 from app.schemas.base_schemas import BaseResponse
+from app.core.responses import ADMIN_RESPONSES, ADMIN_CRUD_RESPONSES
 from uuid import UUID
 from app.core.auth import get_current_admin_user
 from app.schemas.user_schemas import UserResponse
@@ -17,6 +18,7 @@ router = APIRouter()
     response_model=BaseResponse,
     summary="Get Activity Logs",
     description="Retrieve a list of activity logs - Admin only",
+    responses=ADMIN_RESPONSES,
 )
 async def read_activity_logs(
     skip: int = Query(0, ge=0, description="Number of records to skip for pagination"),
@@ -42,6 +44,7 @@ async def read_activity_logs(
     response_model=BaseResponse,
     summary="Get Activity Log by ID",
     description="Retrieve an activity log by ID - Admin only",
+    responses=ADMIN_CRUD_RESPONSES,
 )
 async def read_activity_log(
     activity_log_id: UUID,
@@ -61,6 +64,7 @@ async def read_activity_log(
     response_model=BaseResponse,
     summary="Update Activity Log",
     description="Update an activity log by ID - Admin only",
+    responses=ADMIN_CRUD_RESPONSES,
 )
 async def update_activity_log(
     activity_log_id: UUID,
