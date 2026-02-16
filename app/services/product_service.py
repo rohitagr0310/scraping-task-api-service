@@ -1,5 +1,5 @@
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, update, delete, and_
+from sqlalchemy import func, select, update, and_
 from sqlalchemy.orm import selectinload
 from app.models.products import Products
 from app.models.product_descriptions import ProductDescriptions
@@ -282,16 +282,16 @@ class ProductService:
         if not desc:
             raise HTTPException(status_code=404, detail="Product description not found")
 
-        # If this was preferred, we need to handle preference reassignment
-        # But according to docs, admin must reassign preference manually
-
+        # Soft delete the description
         await self.db.execute(
-            delete(ProductDescriptions).where(
+            update(ProductDescriptions)
+            .where(
                 and_(
                     ProductDescriptions.product_id == product_id,
                     ProductDescriptions.tool_used == tool_used,
                 )
             )
+            .values(deleted_at=func.now())
         )
         await self.db.commit()
         return {"message": "Product description deleted successfully"}
@@ -346,3 +346,20 @@ class ProductService:
 
         await self.db.commit()
         return {"message": "Preferred tool set successfully"}
+
+    async def delete_product(self, product_id: UUID) -> dict:
+        # Soft delete the product and all associated descriptions
+        await self.db.execute(
+            update(Products)
+            .where(Products.id == product_id)
+            .values(deleted_at=func.now())
+        )
+        await self.db.execute(
+            update(ProductDescriptions)
+            .where(ProductDescriptions.product_id == product_id)
+            .values(deleted_at=func.now())
+        )
+        await self.db.commit()
+        return {
+            "message": "Product and all associated descriptions deleted successfully"
+        }

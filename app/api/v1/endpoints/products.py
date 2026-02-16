@@ -198,3 +198,21 @@ async def set_preferred_tool(
     service = ProductService(db)
     result = await service.set_preferred_tool(preference_data, current_user.id)
     return BaseResponse(message=result["message"])
+
+
+@admin_router.delete(
+    path="/{product_id}",
+    response_model=BaseResponse,
+    summary="Delete Product",
+    description="Delete a product and all associated tool data - Admin only",
+    responses=ADMIN_CRUD_RESPONSES,
+)
+async def delete_product(
+    product_id: UUID,
+    db: AsyncSession = Depends(get_db_session),
+    current_user: UserResponse = Depends(get_current_admin_user),
+) -> BaseResponse:
+    """Delete a product and all associated tool data - Admin only"""
+    service = ProductService(db)
+    result = await service.delete_product(product_id)
+    return BaseResponse(message=result["message"])

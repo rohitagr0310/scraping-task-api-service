@@ -1,5 +1,5 @@
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import Result, select, update, delete
+from sqlalchemy import Result, func, select, update
 from app.models.user import User
 from app.schemas.user_schemas import (
     UserCreate,
@@ -101,7 +101,9 @@ class UserService:
         if not user:
             raise HTTPException(status_code=404, detail="User not found")
 
-        await self.db.execute(delete(User).where(User.id == user_id))
+        await self.db.execute(
+            update(User).where(User.id == user_id).values(deleted_at=func.now())
+        )
         await self.db.commit()
         return {"message": "User deleted successfully", "user_id": str(user_id)}
 
