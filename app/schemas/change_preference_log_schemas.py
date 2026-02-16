@@ -5,17 +5,17 @@ from uuid import UUID
 
 
 class ChangePreferenceLogBase(BaseModel):
-    product_id: UUID
-    old_preferred_tool: Optional[str] = None
-    new_preferred_tool: str
-    changed_by: Optional[UUID] = None
+    product_id: UUID = Field(..., description="Product ID")
+    old_preferred_tool: Optional[str] = Field(None, min_length=1, max_length=100, description="Previously preferred tool")
+    new_preferred_tool: str = Field(..., min_length=1, max_length=100, description="Newly preferred tool")
+    changed_by: Optional[UUID] = Field(None, description="User who made the change")
 
 
 class ChangePreferenceLogUpdate(BaseModel):
-    product_id: Optional[UUID] = None
-    old_preferred_tool: Optional[str] = None
-    new_preferred_tool: Optional[str] = None
-    changed_by: Optional[UUID] = None
+    product_id: Optional[UUID] = Field(None, description="Product ID")
+    old_preferred_tool: Optional[str] = Field(None, min_length=1, max_length=100, description="Previously preferred tool")
+    new_preferred_tool: Optional[str] = Field(None, min_length=1, max_length=100, description="Newly preferred tool")
+    changed_by: Optional[UUID] = Field(None, description="User who made the change")
 
 
 class ChangePreferenceLogResponse(ChangePreferenceLogBase):
