@@ -19,7 +19,9 @@ routers = APIRouter()
 routers.include_router(auth_router, prefix="/auth", tags=["auth"])
 
 # Include users router
-routers.include_router(users_router, prefix="/users", tags=["users"])
+routers.include_router(
+    users_router, prefix="/admin/users", tags=["admin-users-management"]
+)
 
 # Include activity logs router
 routers.include_router(
