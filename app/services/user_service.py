@@ -1,7 +1,12 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import Result, select, update, delete
 from app.models.user import User
-from app.schemas.user_schemas import UserCreate, UserUpdate, UserResponse, AdminPasswordChange
+from app.schemas.user_schemas import (
+    UserCreate,
+    UserUpdate,
+    UserResponse,
+    AdminPasswordChange,
+)
 from app.core.auth import get_password_hash
 from fastapi import HTTPException
 from typing import Any, Dict, List, Sequence, Tuple
@@ -65,7 +70,7 @@ class UserService:
         user = result.scalar_one_or_none()
         if not user:
             raise HTTPException(status_code=404, detail="User not found")
-        
+
         update_data: Dict[str, Any] = user_data.dict(exclude_unset=True)
         if "password" in update_data:
             update_data["password_hash"] = get_password_hash(
@@ -79,7 +84,15 @@ class UserService:
             await self.db.refresh(user)
         return UserResponse.from_orm(user)
 
-    async def delete_user(self, user_id: UUID) -> dict:
+    async def delete_user(
+        self, user_id: UUID, current_user: UserResponse = None
+    ) -> dict:
+        # Prevent admin from deleting themselves
+        if current_user and str(user_id) == str(current_user.id):
+            raise HTTPException(
+                status_code=400, detail="Cannot delete your own admin account"
+            )
+
         # Verify user exists
         result = await self.db.execute(
             select(User).where(User.id == user_id, User.deleted_at.is_(None))
@@ -87,12 +100,14 @@ class UserService:
         user = result.scalar_one_or_none()
         if not user:
             raise HTTPException(status_code=404, detail="User not found")
-        
+
         await self.db.execute(delete(User).where(User.id == user_id))
         await self.db.commit()
         return {"message": "User deleted successfully", "user_id": str(user_id)}
 
-    async def change_user_password(self, user_id: UUID, password_data: AdminPasswordChange) -> dict:
+    async def change_user_password(
+        self, user_id: UUID, password_data: AdminPasswordChange
+    ) -> dict:
         # Verify user exists
         result = await self.db.execute(
             select(User).where(User.id == user_id, User.deleted_at.is_(None))
@@ -100,7 +115,7 @@ class UserService:
         user = result.scalar_one_or_none()
         if not user:
             raise HTTPException(status_code=404, detail="User not found")
-        
+
         hashed_password = get_password_hash(password_data.new_password)
         await self.db.execute(
             update(User).where(User.id == user_id).values(password_hash=hashed_password)
