@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import (
     async_sessionmaker,
     AsyncEngine,
 )
-from sqlalchemy.orm import DeclarativeBase, MappedAsDataclass
+from sqlalchemy.orm import DeclarativeBase
 from app.core.config import Configs
 from app.core.constants import Constants
 
@@ -44,5 +44,8 @@ async def get_db_session() -> AsyncGenerator[AsyncSession]:
     async with session_factory() as session:
         try:
             yield session
+        except Exception as e:
+            await session.rollback()
+            raise e
         finally:
             await session.close()
