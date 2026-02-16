@@ -14,7 +14,7 @@ from app.schemas.product_schemas import (
 from app.schemas.base_schemas import BaseResponse
 from app.core.responses import COMMON_RESPONSES, ADMIN_RESPONSES, ADMIN_CRUD_RESPONSES
 from uuid import UUID
-from app.core.auth import get_current_user, get_current_admin_user
+from app.utils.auth import get_current_user, get_current_admin_user
 from app.schemas.user_schemas import UserResponse
 from app.models.user import User
 

@@ -12,7 +12,7 @@ from app.schemas.user_schemas import (
 from app.schemas.base_schemas import BaseResponse
 from app.core.responses import ADMIN_RESPONSES, ADMIN_CRUD_RESPONSES
 from uuid import UUID
-from app.core.auth import get_current_admin_user
+from app.utils.auth import get_current_admin_user
 
 router = APIRouter()
 

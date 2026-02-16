@@ -6,7 +6,7 @@ from app.services.scraper_runs_metadata_service import ScraperRunsMetadataServic
 from app.schemas.scraper_runs_metadata_schemas import ScraperRunsMetadataResponse
 from app.schemas.base_schemas import BaseResponse
 from app.core.responses import ADMIN_RESPONSES
-from app.core.auth import get_current_admin_user
+from app.utils.auth import get_current_admin_user
 from app.schemas.user_schemas import UserResponse
 
 router = APIRouter()

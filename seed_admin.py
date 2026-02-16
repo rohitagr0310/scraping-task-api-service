@@ -7,7 +7,7 @@ import asyncio
 import os
 from app.database.database import session_factory
 from app.models.user import User
-from app.core.auth import get_password_hash
+from app.utils.auth import get_password_hash
 from sqlalchemy import select
 
 
