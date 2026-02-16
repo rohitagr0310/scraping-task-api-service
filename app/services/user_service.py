@@ -7,7 +7,7 @@ from app.schemas.user_schemas import (
     UserResponse,
     AdminPasswordChange,
 )
-from app.core.auth import get_password_hash
+from app.utils.auth import get_password_hash
 from fastapi import HTTPException
 from typing import Any, Dict, List, Sequence, Tuple
 from uuid import UUID
