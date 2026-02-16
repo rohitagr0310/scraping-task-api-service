@@ -21,7 +21,12 @@ class ValidationErrorResponse(BaseResponseStructure):
             "examples": [
                 {
                     "message": "Validation error",
-                    "data": {"errors": []},
+                    "data": {
+                        "errors": [
+                            "field_name1: error message",
+                            "field_name2: error message",
+                        ]
+                    },
                 }
             ]
         }

@@ -19,7 +19,7 @@ async def test_login_invalid_credentials(client, test_user):
     )
     assert response.status_code == 401
     data = response.json()
-    assert "Incorrect username or password" in data["detail"]
+    assert "Incorrect username or password" in data["message"]
 
 
 @pytest.mark.asyncio
@@ -30,7 +30,7 @@ async def test_login_nonexistent_user(client):
     )
     assert response.status_code == 401
     data = response.json()
-    assert "Incorrect username or password" in data["detail"]
+    assert "Incorrect username or password" in data["message"]
 
 
 @pytest.mark.asyncio
@@ -38,6 +38,7 @@ async def test_login_validation_error(client):
     response = await client.post(
         "/api/v1/auth/login", json={"username": "", "password": ""}
     )
-    # Empty strings should fail validation and return 401
-    # since the API authenticates before validating
-    assert response.status_code == 401
+
+    assert response.json()["message"] == "Validation error"
+    assert len(response.json()["data"]["errors"]) == 2
+    assert response.status_code == 422

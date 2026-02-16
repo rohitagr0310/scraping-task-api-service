@@ -5,7 +5,7 @@ from uuid import uuid4
 @pytest.mark.asyncio
 async def test_get_users_success(client, admin_token):
     headers = {"Authorization": f"Bearer {admin_token}"}
-    response = await client.get("/api/v1/users/", headers=headers)
+    response = await client.get("/api/v1/admin/users/", headers=headers)
     assert response.status_code == 200
     data = response.json()
     assert "data" in data
@@ -14,14 +14,14 @@ async def test_get_users_success(client, admin_token):
 
 @pytest.mark.asyncio
 async def test_get_users_unauthorized(client):
-    response = await client.get("/api/v1/users/")
+    response = await client.get("/api/v1/admin/users/")
     assert response.status_code == 401
 
 
 @pytest.mark.asyncio
 async def test_get_users_forbidden(client, user_token):
     headers = {"Authorization": f"Bearer {user_token}"}
-    response = await client.get("/api/v1/users/", headers=headers)
+    response = await client.get("/api/v1/admin/users/", headers=headers)
     assert response.status_code == 403
 
 
@@ -33,7 +33,9 @@ async def test_create_user_success(client, admin_token):
         "password": "newpass123",
         "role": "user",
     }
-    response = await client.post("/api/v1/users/", json=user_data, headers=headers)
+    response = await client.post(
+        "/api/v1/admin/users/", json=user_data, headers=headers
+    )
     assert response.status_code == 200
     data = response.json()
     assert data["message"] == "User created successfully"
@@ -47,7 +49,7 @@ async def test_create_user_unauthorized(client):
         "password": "newpass123",
         "role": "user",
     }
-    response = await client.post("/api/v1/users/", json=user_data)
+    response = await client.post("/api/v1/admin/users/", json=user_data)
     assert response.status_code == 401
 
 
@@ -59,14 +61,16 @@ async def test_create_user_validation_error(client, admin_token):
         "password": "123",
         "role": "user",
     }
-    response = await client.post("/api/v1/users/", json=user_data, headers=headers)
+    response = await client.post(
+        "/api/v1/admin/users/", json=user_data, headers=headers
+    )
     assert response.status_code == 422
 
 
 @pytest.mark.asyncio
 async def test_get_user_by_id_success(client, admin_token, test_user):
     headers = {"Authorization": f"Bearer {admin_token}"}
-    response = await client.get(f"/api/v1/users/{test_user.id}", headers=headers)
+    response = await client.get(f"/api/v1/admin/users/{test_user.id}", headers=headers)
     assert response.status_code == 200
     data = response.json()
     assert data["message"] == "User retrieved successfully"
@@ -77,7 +81,7 @@ async def test_get_user_by_id_success(client, admin_token, test_user):
 async def test_get_user_by_id_not_found(client, admin_token):
     headers = {"Authorization": f"Bearer {admin_token}"}
     fake_id = str(uuid4())
-    response = await client.get(f"/api/v1/users/{fake_id}", headers=headers)
+    response = await client.get(f"/api/v1/admin/users/{fake_id}", headers=headers)
     assert response.status_code == 404
 
 
@@ -86,7 +90,7 @@ async def test_update_user_success(client, admin_token, test_user):
     headers = {"Authorization": f"Bearer {admin_token}"}
     update_data = {"username": "updateduser"}
     response = await client.put(
-        f"/api/v1/users/{test_user.id}", json=update_data, headers=headers
+        f"/api/v1/admin/users/{test_user.id}", json=update_data, headers=headers
     )
     assert response.status_code == 200
     data = response.json()
@@ -100,7 +104,7 @@ async def test_update_user_not_found(client, admin_token):
     fake_id = str(uuid4())
     update_data = {"name": "Updated Name"}
     response = await client.put(
-        f"/api/v1/users/{fake_id}", json=update_data, headers=headers
+        f"/api/v1/admin/users/{fake_id}", json=update_data, headers=headers
     )
     assert response.status_code == 404
 
@@ -110,7 +114,7 @@ async def test_change_user_password_success(client, admin_token, test_user):
     headers = {"Authorization": f"Bearer {admin_token}"}
     password_data = {"new_password": "newpassword123"}
     response = await client.put(
-        f"/api/v1/users/{test_user.id}/change-password",
+        f"/api/v1/admin/users/{test_user.id}/change-password",
         json=password_data,
         headers=headers,
     )
