@@ -1,19 +1,21 @@
 from pydantic import BaseModel, Field, ConfigDict
-from typing import Any, List, Dict
+from typing import Any
 
 
-class BaseResponse(BaseModel):
+class BaseResponseStructure(BaseModel):
+    message: str = Field(..., min_length=1, description="Response message")
+    data: Any = Field(None, description="Response data")
+
+
+class BaseResponse(BaseResponseStructure):
     model_config = ConfigDict(
         json_schema_extra={
             "examples": [{"message": "Operation successful", "data": {"key": "value"}}]
         }
     )
 
-    message: str = Field(..., min_length=1, description="Response message")
-    data: Any = Field(None, description="Response data")
 
-
-class ValidationErrorResponse(BaseModel):
+class ValidationErrorResponse(BaseResponseStructure):
     model_config = ConfigDict(
         json_schema_extra={
             "examples": [
@@ -25,11 +27,8 @@ class ValidationErrorResponse(BaseModel):
         }
     )
 
-    message: str = Field(..., description="Error message")
-    data: Dict[str, List[Dict[str, Any]]] = Field(..., description="Validation errors")
 
-
-class NotFoundResponse(BaseModel):
+class NotFoundResponse(BaseResponseStructure):
     model_config = ConfigDict(
         json_schema_extra={
             "examples": [
@@ -41,11 +40,8 @@ class NotFoundResponse(BaseModel):
         }
     )
 
-    message: str = Field(..., description="Error message")
-    data: Any = Field(None, description="Additional data (if any)")
 
-
-class InternalServerErrorResponse(BaseModel):
+class InternalServerErrorResponse(BaseResponseStructure):
     model_config = ConfigDict(
         json_schema_extra={
             "examples": [
@@ -57,11 +53,8 @@ class InternalServerErrorResponse(BaseModel):
         }
     )
 
-    message: str = Field(..., description="Error message")
-    data: Any = Field(None, description="Additional data (if any)")
 
-
-class UnauthorizedResponse(BaseModel):
+class UnauthorizedResponse(BaseResponseStructure):
     model_config = ConfigDict(
         json_schema_extra={
             "examples": [
@@ -73,11 +66,8 @@ class UnauthorizedResponse(BaseModel):
         }
     )
 
-    message: str = Field(..., description="Error message")
-    data: Any = Field(None, description="Additional data (if any)")
 
-
-class ForbiddenResponse(BaseModel):
+class ForbiddenResponse(BaseResponseStructure):
     model_config = ConfigDict(
         json_schema_extra={
             "examples": [
@@ -88,6 +78,3 @@ class ForbiddenResponse(BaseModel):
             ]
         }
     )
-
-    message: str = Field(..., description="Error message")
-    data: Any = Field(None, description="Additional data (if any)")
