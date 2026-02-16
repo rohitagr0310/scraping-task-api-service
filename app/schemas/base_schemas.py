@@ -23,8 +23,8 @@ class ValidationErrorResponse(BaseResponseStructure):
                     "message": "Validation error",
                     "data": {
                         "errors": [
-                            "field_name1: error message",
-                            "field_name2: error message",
+                            {"field": "field_name1", "message": "error message"},
+                            {"field": "field_name2", "message": "error message"},
                         ]
                     },
                 }
