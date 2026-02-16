@@ -88,10 +88,10 @@ async def get_current_user(
 async def get_current_admin_user(
     current_user: User = Depends(get_current_user),
 ) -> User:
-    if current_user.role != "admin":
+    if current_user.role != config.ADMIN_ROLE:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Not enough permissions. Only admins can manage users.",
+            detail="Not enough permissions. Only admins can access this resource.",
         )
     return current_user
 
