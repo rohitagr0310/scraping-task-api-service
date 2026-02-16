@@ -19,11 +19,6 @@ router = APIRouter()
     response_model=BaseResponse,
     summary="Get Change Preference Logs",
     description="Retrieve a paginated list of change preference logs - Admin only",
-    responses={
-        200: {"description": "Logs retrieved successfully"},
-        401: {"description": "Unauthorized"},
-        403: {"description": "Forbidden"},
-    },
 )
 async def read_change_preference_logs(
     skip: int = Query(0, ge=0, description="Number of records to skip for pagination"),
@@ -49,12 +44,6 @@ async def read_change_preference_logs(
     response_model=BaseResponse,
     summary="Get Change Preference Log by ID",
     description="Retrieve a specific change preference log by its ID - Admin only",
-    responses={
-        200: {"description": "Log retrieved successfully"},
-        401: {"description": "Unauthorized"},
-        403: {"description": "Forbidden"},
-        404: {"description": "Log not found"},
-    },
 )
 async def read_change_preference_log(
     log_id: UUID,
@@ -76,12 +65,6 @@ async def read_change_preference_log(
     response_model=BaseResponse,
     summary="Get Change Preference Logs for Product",
     description="Retrieve all change preference logs for a specific product - Admin only",
-    responses={
-        200: {"description": "Logs retrieved successfully"},
-        401: {"description": "Unauthorized"},
-        403: {"description": "Forbidden"},
-        404: {"description": "Product not found"},
-    },
 )
 async def read_change_preference_logs_for_product(
     product_id: UUID = Path(..., description="ID of the product to retrieve logs for"),

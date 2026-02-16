@@ -16,11 +16,6 @@ router = APIRouter()
     response_model=BaseResponse,
     summary="Get Scraper Runs",
     description="Retrieve a list of scraper runs metadata - Admin only",
-    responses={
-        200: {"description": "Scraper runs retrieved successfully"},
-        401: {"description": "Unauthorized"},
-        403: {"description": "Forbidden"},
-    },
 )
 async def read_scraper_runs(
     skip: int = Query(0, ge=0, description="Number of runs to skip for pagination"),

@@ -26,10 +26,6 @@ router = APIRouter()
     response_model=BaseResponse,
     summary="Get Preferred Products",
     description="Retrieve a list of preferred products - User access",
-    responses={
-        200: {"description": "Products retrieved successfully"},
-        401: {"description": "Unauthorized"},
-    },
 )
 async def read_user_products(
     skip: int = Query(0, ge=0, description="Number of products to skip for pagination"),
@@ -55,11 +51,6 @@ async def read_user_products(
     response_model=BaseResponse,
     summary="Get Preferred Product by ID",
     description="Retrieve a preferred product by ID - User access",
-    responses={
-        200: {"description": "Product retrieved successfully"},
-        401: {"description": "Unauthorized"},
-        404: {"description": "Product not found"},
-    },
 )
 async def read_user_product(
     product_id: UUID,
@@ -83,11 +74,6 @@ admin_router = APIRouter()
     response_model=BaseResponse,
     summary="Get All Products",
     description="Retrieve a list of all products with tool-specific data - Admin only",
-    responses={
-        200: {"description": "Products retrieved successfully"},
-        401: {"description": "Unauthorized"},
-        403: {"description": "Forbidden"},
-    },
 )
 async def read_admin_products(
     skip: int = Query(0, ge=0, description="Number of products to skip for pagination"),
@@ -113,12 +99,6 @@ async def read_admin_products(
     response_model=BaseResponse,
     summary="Get Product by ID",
     description="Retrieve a product by ID with all tool-specific data - Admin only",
-    responses={
-        200: {"description": "Product retrieved successfully"},
-        401: {"description": "Unauthorized"},
-        403: {"description": "Forbidden"},
-        404: {"description": "Product not found"},
-    },
 )
 async def read_admin_product(
     product_id: UUID,
@@ -138,12 +118,6 @@ async def read_admin_product(
     response_model=BaseResponse,
     summary="Create Product",
     description="Create a new product - Admin only",
-    responses={
-        200: {"description": "Product created successfully"},
-        401: {"description": "Unauthorized"},
-        403: {"description": "Forbidden"},
-        422: {"description": "Validation error"},
-    },
 )
 async def create_product(
     product_data: ProductCreate,
@@ -163,13 +137,6 @@ async def create_product(
     response_model=BaseResponse,
     summary="Update Product Description",
     description="Update product data for a specific tool - Admin only",
-    responses={
-        200: {"description": "Product description updated successfully"},
-        401: {"description": "Unauthorized"},
-        403: {"description": "Forbidden"},
-        404: {"description": "Product or tool not found"},
-        422: {"description": "Validation error"},
-    },
 )
 async def update_product_description(
     product_id: UUID,
@@ -191,12 +158,6 @@ async def update_product_description(
     response_model=BaseResponse,
     summary="Delete Product Description",
     description="Delete product tool data - Admin only",
-    responses={
-        200: {"description": "Product description deleted successfully"},
-        401: {"description": "Unauthorized"},
-        403: {"description": "Forbidden"},
-        404: {"description": "Product or tool data not found"},
-    },
 )
 async def delete_product_description(
     product_id: UUID,
@@ -215,13 +176,6 @@ async def delete_product_description(
     response_model=BaseResponse,
     summary="Set Preferred Tool",
     description="Set preferred tool for a product - Admin only",
-    responses={
-        200: {"description": "Preferred tool set successfully"},
-        401: {"description": "Unauthorized"},
-        403: {"description": "Forbidden"},
-        404: {"description": "Product not found"},
-        422: {"description": "Validation error"},
-    },
 )
 async def set_preferred_tool(
     preference_data: SetPreferenceRequest,

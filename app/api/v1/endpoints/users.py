@@ -21,11 +21,6 @@ router = APIRouter()
     response_model=BaseResponse,
     summary="Get Users",
     description="Retrieve a list of users with pagination - Admin only",
-    responses={
-        200: {"description": "Users retrieved successfully"},
-        401: {"description": "Unauthorized"},
-        403: {"description": "Forbidden"},
-    },
 )
 async def read_users(
     skip: int = Query(0, ge=0, description="Number of users to skip for pagination"),
@@ -50,10 +45,7 @@ async def read_users(
     summary="Create User",
     description="Create a new user - Admin only",
     responses={
-        200: {"description": "User created successfully"},
-        401: {"description": "Unauthorized"},
-        403: {"description": "Forbidden"},
-        422: {"description": "Validation error"},
+        400: {"description": "Username already registered"},
     },
 )
 async def create_user(
@@ -72,12 +64,6 @@ async def create_user(
     response_model=BaseResponse,
     summary="Get User by ID",
     description="Retrieve a user by ID - Admin only",
-    responses={
-        200: {"description": "User retrieved successfully"},
-        401: {"description": "Unauthorized"},
-        403: {"description": "Forbidden"},
-        404: {"description": "User not found"},
-    },
 )
 async def read_user(
     user_id: UUID,
@@ -95,13 +81,6 @@ async def read_user(
     response_model=BaseResponse,
     summary="Update User",
     description="Update a user by ID - Admin only",
-    responses={
-        200: {"description": "User updated successfully"},
-        401: {"description": "Unauthorized"},
-        403: {"description": "Forbidden"},
-        404: {"description": "User not found"},
-        422: {"description": "Validation error"},
-    },
 )
 async def update_user(
     user_id: UUID,
@@ -120,13 +99,6 @@ async def update_user(
     response_model=BaseResponse,
     summary="Change User Password",
     description="Change password for a user - Admin only",
-    responses={
-        200: {"description": "Password changed successfully"},
-        401: {"description": "Unauthorized"},
-        403: {"description": "Forbidden"},
-        404: {"description": "User not found"},
-        422: {"description": "Validation error"},
-    },
 )
 async def change_user_password(
     user_id: UUID,
@@ -144,6 +116,9 @@ async def change_user_password(
     path="/{user_id}",
     response_model=BaseResponse,
     description="Delete a user by ID - Admin only",
+    responses={
+        400: {"description": "Cannot delete your own admin account"},
+    },
 )
 async def delete_user(
     user_id: UUID,

@@ -16,11 +16,6 @@ router = APIRouter()
     response_model=BaseResponse,
     summary="User Login",
     description="Authenticate a user with email and password, returning an access token.",
-    responses={
-        200: {"description": "Login successful, token returned"},
-        401: {"description": "Invalid credentials"},
-        422: {"description": "Validation error"},
-    },
 )
 async def login(
     login_data: LoginRequest, db: AsyncSession = Depends(dependency=get_db_session)
@@ -35,10 +30,6 @@ async def login(
     response_model=BaseResponse,
     summary="Get Current User",
     description="Retrieve the currently authenticated user's information.",
-    responses={
-        200: {"description": "Current user retrieved successfully"},
-        401: {"description": "Unauthorized"},
-    },
 )
 async def get_current_user_info(
     db: AsyncSession = Depends(dependency=get_db_session),
