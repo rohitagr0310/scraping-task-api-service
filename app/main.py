@@ -1,4 +1,7 @@
-from fastapi import FastAPI, Depends
+from typing import Any
+from fastapi import FastAPI, Depends, HTTPException
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from app.database.database import get_db_session
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import text
@@ -13,6 +16,36 @@ app = FastAPI(
     description="API service for managing scraping tasks",
     version="1.0.0",
 )
+
+
+@app.exception_handler(HTTPException)
+async def http_exception_handler(request, exc: HTTPException) -> JSONResponse:
+    return JSONResponse(
+        status_code=exc.status_code,
+        content=BaseResponse(message=exc.detail, data=None).model_dump(),
+    )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(
+    request, exc: RequestValidationError
+) -> JSONResponse:
+    return JSONResponse(
+        status_code=422,
+        content=BaseResponse(
+            message="Validation error", data={"errors": exc.errors()}
+        ).model_dump(),
+    )
+
+
+@app.exception_handler(Exception)
+async def general_exception_handler(request, exc: Exception) -> JSONResponse:
+    return JSONResponse(
+        status_code=500,
+        content=BaseResponse(
+            message="An unexpected error occurred", data=None
+        ).model_dump(),
+    )
 
 
 app.include_router(router=v1_routers, prefix=configs.API_V1_STR)
