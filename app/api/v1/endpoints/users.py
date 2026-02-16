@@ -152,5 +152,5 @@ async def delete_user(
 ) -> BaseResponse:
     """Delete a user - Admin only (enforced by middleware)"""
     user_service = UserService(db)
-    result: dict = await user_service.delete_user(user_id)
+    result: dict = await user_service.delete_user(user_id, current_user=current_user)
     return BaseResponse(message=result["message"], data=None)
