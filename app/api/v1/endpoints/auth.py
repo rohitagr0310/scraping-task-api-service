@@ -1,5 +1,5 @@
 from typing import Dict
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.database.database import get_db_session
 from app.services.auth_service import AuthService
@@ -36,12 +36,17 @@ async def login(
     responses=COMMON_RESPONSES,
 )
 async def get_current_user_info(
-    db: AsyncSession = Depends(dependency=get_db_session),
-    current_user: User = Depends(get_current_user),
+    request: Request, current_user: User = Depends(get_current_user)
 ) -> BaseResponse:
-    user_info: UserResponse = UserResponse.from_orm(current_user)
+    user = request.state.user
+    if not user:
+        return BaseResponse(
+            message="User not authenticated",
+            data=None,
+        )
     return BaseResponse(
-        message="Current user retrieved successfully", data=user_info.model_dump()
+        message="Current user retrieved successfully",
+        data={"user": UserResponse.model_validate(user).model_dump()},
     )
 
 
