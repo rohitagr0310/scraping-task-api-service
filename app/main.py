@@ -1,16 +1,14 @@
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
-from app.database.database import get_db_session
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import text
-from app.schemas.base_schemas import (
-    BaseResponse,
-    ValidationErrorResponse,
-)
+
+from app.database.database import get_db_session
+from app.schemas.base_schemas import BaseResponse
 from app.api.v1.router import routers as v1_routers
 from app.core.config import Configs
-from app.utils.error_formatter import format_validation_errors
+from app.middlewares.auth import AuthMiddleware
+from app.core.exceptions import GlobalExceptionHandler
 
 configs = Configs()
 
@@ -20,38 +18,24 @@ app = FastAPI(
     version="1.0.0",
 )
 
+# Add authentication middleware to enforce auth on all routes except those explicitly marked as public
+app.add_middleware(middleware_class=AuthMiddleware)
 
-@app.exception_handler(HTTPException)
-async def http_exception_handler(request, exc: HTTPException) -> JSONResponse:
-    return JSONResponse(
-        status_code=exc.status_code,
-        content=BaseResponse(message=exc.detail, data=None).model_dump(),
-    )
+# Register global exception handlers
+app.add_exception_handler(
+    exc_class_or_status_code=Exception,
+    handler=GlobalExceptionHandler.general_exception_handler,
+)
+app.add_exception_handler(
+    exc_class_or_status_code=RequestValidationError,
+    handler=GlobalExceptionHandler.validation_exception_handler,
+)
+app.add_exception_handler(
+    exc_class_or_status_code=HTTPException,
+    handler=GlobalExceptionHandler.http_exception_handler,
+)
 
-
-@app.exception_handler(RequestValidationError)
-async def validation_exception_handler(
-    request, exc: RequestValidationError
-) -> JSONResponse:
-    formatted_errors = format_validation_errors(exc.errors())
-    return JSONResponse(
-        status_code=422,
-        content=ValidationErrorResponse(
-            message="Validation error", data={"errors": formatted_errors}
-        ).model_dump(),
-    )
-
-
-@app.exception_handler(Exception)
-async def general_exception_handler(request, exc: Exception) -> JSONResponse:
-    return JSONResponse(
-        status_code=500,
-        content=BaseResponse(
-            message="An unexpected error occurred", data=None
-        ).model_dump(),
-    )
-
-
+# Include API routers
 app.include_router(router=v1_routers, prefix=configs.API_V1_STR)
 
 
