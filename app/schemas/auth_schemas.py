@@ -16,3 +16,7 @@ class TokenData(BaseModel):
 class LoginRequest(BaseModel):
     username: str = Field(..., min_length=1, max_length=50, description="User username")
     password: str = Field(..., min_length=1, description="User password")
+
+
+class RefreshTokenRequest(BaseModel):
+    refresh_token: str = Field(..., min_length=1, description="Refresh token")

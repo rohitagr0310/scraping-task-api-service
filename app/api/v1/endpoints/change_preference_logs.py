@@ -1,4 +1,4 @@
-from typing import List
+from typing import Dict, List, Any
 from fastapi import APIRouter, Depends, Path, Query, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
@@ -23,21 +23,22 @@ router = APIRouter()
     responses=ADMIN_RESPONSES,
 )
 async def read_change_preference_logs(
-    skip: int = Query(0, ge=0, description="Number of records to skip for pagination"),
-    limit: int = Query(
-        100, ge=1, le=100, description="Maximum number of records to return"
+    page_number: int = Query(1, ge=1, description="Page number for pagination"),
+    page_size: int = Query(
+        100, ge=1, le=100, description="Number of change preference logs per page"
     ),
     db: AsyncSession = Depends(get_db_session),
     current_user: UserResponse = Depends(get_current_admin_user),
 ) -> BaseResponse:
     """Get all change preference logs - Admin only"""
     service = ChangePreferenceLogService(db)
-    logs: List[ChangePreferenceLogResponse] = await service.get_change_preference_logs(
-        skip=skip, limit=limit
+    logs: Dict[str, Any] = await service.get_change_preference_logs(
+        page_number=page_number, page_size=page_size
     )
     return BaseResponse(
         message="Change preference logs retrieved successfully",
-        data=[log.model_dump() for log in logs],
+        data=[log.model_dump() for log in logs["data"]],
+        metadata=logs["metadata"],
     )
 
 

@@ -1,4 +1,4 @@
-from typing import List
+from typing import Dict, Any
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.database.database import get_db_session
@@ -30,21 +30,22 @@ router = APIRouter()
     responses=COMMON_RESPONSES,
 )
 async def read_user_products(
-    skip: int = Query(0, ge=0, description="Number of products to skip for pagination"),
-    limit: int = Query(
-        100, ge=1, le=100, description="Maximum number of products to return"
+    page_number: int = Query(1, ge=1, description="Page number for pagination"),
+    page_size: int = Query(
+        100, ge=1, le=100, description="Number of products per page"
     ),
     db: AsyncSession = Depends(get_db_session),
     current_user: User = Depends(get_current_user),
 ) -> BaseResponse:
     """Get all preferred products - User access"""
     service = ProductService(db)
-    products: List[UserProductResponse] = await service.get_user_products(
-        skip=skip, limit=limit
+    products: Dict[str, Any] = await service.get_user_products(
+        page_number=page_number, page_size=page_size
     )
     return BaseResponse(
         message="Products retrieved successfully",
-        data=[product.model_dump() for product in products],
+        data=[product.model_dump() for product in products["data"]],
+        metadata=products["metadata"],
     )
 
 
@@ -83,21 +84,22 @@ admin_router = APIRouter()
     responses=ADMIN_RESPONSES,
 )
 async def read_admin_products(
-    skip: int = Query(0, ge=0, description="Number of products to skip for pagination"),
-    limit: int = Query(
-        100, ge=1, le=100, description="Maximum number of products to return"
+    page_number: int = Query(1, ge=1, description="Page number for pagination"),
+    page_size: int = Query(
+        100, ge=1, le=100, description="Number of products per page"
     ),
     db: AsyncSession = Depends(get_db_session),
     current_user: UserResponse = Depends(get_current_admin_user),
 ) -> BaseResponse:
     """Get all products with full data - Admin only"""
     service = ProductService(db)
-    products: List[AdminProductResponse] = await service.get_admin_products(
-        skip=skip, limit=limit
+    products: Dict[str, Any] = await service.get_admin_products(
+        page_number=page_number, page_size=page_size
     )
     return BaseResponse(
         message="Products retrieved successfully",
-        data=[product.model_dump() for product in products],
+        data=[product.model_dump() for product in products["data"]],
+        metadata=products["metadata"],
     )
 
 

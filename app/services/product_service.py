@@ -13,7 +13,7 @@ from app.schemas.product_schemas import (
     SetPreferenceRequest,
 )
 from fastapi import HTTPException
-from typing import List, Optional
+from typing import Dict, Any, Optional
 from uuid import UUID
 
 
@@ -23,8 +23,39 @@ class ProductService:
 
     # User APIs - Read-only, preferred products only
     async def get_user_products(
-        self, skip: int = 0, limit: int = 100
-    ) -> List[UserProductResponse]:
+        self, page_number: int = 1, page_size: int = 100
+    ) -> Dict[str, Any]:
+        skip = (page_number - 1) * page_size
+        limit = page_size
+
+        # Get total count separately - count products with preferred descriptions
+        total_result = await self.db.execute(
+            select(func.count(func.distinct(Products.id)))
+            .select_from(Products)
+            .join(
+                ProductDescriptions,
+                and_(
+                    Products.id == ProductDescriptions.product_id,
+                    ProductDescriptions.is_preferred,
+                    ProductDescriptions.deleted_at.is_(None),
+                ),
+            )
+            .where(Products.deleted_at.is_(None))
+        )
+        total = total_result.scalar()
+        page_metadata: Dict[str, int] = {
+            "page_number": page_number,
+            "total_pages": 0,
+            "size": limit,
+            "total": total,
+        }
+        page_metadata["total_pages"] = (total + limit - 1) // limit
+
+        if page_number > page_metadata["total_pages"] and total > 0:
+            from fastapi import HTTPException
+
+            raise HTTPException(status_code=404, detail="Page not found")
+
         # Get products with their preferred descriptions
         result = await self.db.execute(
             select(Products, ProductDescriptions)
@@ -63,7 +94,11 @@ class ProductService:
                     updated_at=product.updated_at,
                 )
             )
-        return user_products
+
+        return {
+            "data": user_products,
+            "metadata": page_metadata,
+        }
 
     async def get_user_product_by_id(self, product_id: UUID) -> UserProductResponse:
         result = await self.db.execute(
@@ -106,8 +141,31 @@ class ProductService:
 
     # Admin APIs - Full CRUD
     async def get_admin_products(
-        self, skip: int = 0, limit: int = 100
-    ) -> List[AdminProductResponse]:
+        self, page_number: int = 1, page_size: int = 100
+    ) -> Dict[str, Any]:
+        skip = (page_number - 1) * page_size
+        limit = page_size
+
+        # Get total count separately
+        total_result = await self.db.execute(
+            select(func.count())
+            .select_from(Products)
+            .where(Products.deleted_at.is_(None))
+        )
+        total = total_result.scalar()
+        page_metadata: Dict[str, int] = {
+            "page_number": page_number,
+            "total_pages": 0,
+            "size": limit,
+            "total": total,
+        }
+        page_metadata["total_pages"] = (total + limit - 1) // limit
+
+        if page_number > page_metadata["total_pages"] and total > 0:
+            from fastapi import HTTPException
+
+            raise HTTPException(status_code=404, detail="Page not found")
+
         result = await self.db.execute(
             select(Products)
             .options(selectinload(Products.product_descriptions))
@@ -136,7 +194,11 @@ class ProductService:
                     ],
                 )
             )
-        return admin_products
+
+        return {
+            "data": admin_products,
+            "metadata": page_metadata,
+        }
 
     async def get_admin_product_by_id(self, product_id: UUID) -> AdminProductResponse:
         result = await self.db.execute(
@@ -249,8 +311,8 @@ class ProductService:
         if not desc:
             raise HTTPException(status_code=404, detail="Product description not found")
 
-        update_dict = update_data.dict(exclude_unset=True)
-        if update_dict:
+        update_Dict = update_data.Dict(exclude_unset=True)
+        if update_Dict:
             await self.db.execute(
                 update(ProductDescriptions)
                 .where(
@@ -259,7 +321,7 @@ class ProductService:
                         ProductDescriptions.tool_used == tool_used,
                     )
                 )
-                .values(**update_dict)
+                .values(**update_Dict)
             )
             await self.db.commit()
             await self.db.refresh(desc)
@@ -267,7 +329,7 @@ class ProductService:
 
     async def delete_product_description(
         self, product_id: UUID, tool_used: str
-    ) -> dict:
+    ) -> Dict:
         # Find the specific product description
         result = await self.db.execute(
             select(ProductDescriptions).where(
@@ -298,7 +360,7 @@ class ProductService:
 
     async def set_preferred_tool(
         self, preference_data: SetPreferenceRequest, changed_by: Optional[UUID] = None
-    ) -> dict:
+    ) -> Dict:
         # First, get the current preferred tool for logging
         old_preferred_result = await self.db.execute(
             select(ProductDescriptions.tool_used).where(
@@ -347,7 +409,7 @@ class ProductService:
         await self.db.commit()
         return {"message": "Preferred tool set successfully"}
 
-    async def delete_product(self, product_id: UUID) -> dict:
+    async def delete_product(self, product_id: UUID) -> Dict:
         # Soft delete the product and all associated descriptions
         await self.db.execute(
             update(Products)

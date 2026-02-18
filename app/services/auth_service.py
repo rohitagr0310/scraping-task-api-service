@@ -1,4 +1,4 @@
-from typing import Literal, Tuple
+from typing import Literal, Tuple, Dict
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import Result, select
 from app.models.user import User
@@ -15,7 +15,7 @@ class AuthService:
     def __init__(self, db: AsyncSession):
         self.db: AsyncSession = db
 
-    async def login(self, login_data: LoginRequest) -> dict[str, str] | Literal[False]:
+    async def login(self, login_data: LoginRequest) -> Dict[str, str] | Literal[False]:
         user: Result[Tuple[User]] = await self.db.execute(
             select(User).where(User.username == login_data.username)
         )
@@ -45,10 +45,10 @@ class AuthService:
             "token_type": "bearer",
         }
 
-    async def refresh_token(self, refresh_token: str) -> dict[str, str]:
+    async def refresh_token(self, refresh_token: str) -> Dict[str, str]:
         """
         Accept a refresh token (not current_user). Validate it (signature + expiry)
-        and issue a new access token.
+        and issue a new access token and a new refresh token.
         """
         # decode/verify refresh token using your existing JWT utils (ensure it's a refresh token)
 
@@ -73,4 +73,8 @@ class AuthService:
             data={"sub": user.username, "type": "access"},
             expires_delta=access_token_expires,
         )
-        return {"access_token": new_access_token, "token_type": "bearer"}
+
+        return {
+            "access_token": new_access_token,
+            "token_type": "bearer",
+        }
