@@ -16,6 +16,13 @@ class Configs(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = int(
         os.getenv(key="ACCESS_TOKEN_EXPIRE_MINUTES", default=60)
     )
+    REFRESH_TOKEN_EXPIRE_DAYS: int = int(
+        os.getenv(key="REFRESH_TOKEN_EXPIRE_DAYS", default=7)
+    )
 
     # database
     DATABASE_URI: str = os.getenv(key="DATABASE_URI")
+
+    # roles
+    ADMIN_ROLE: str = "admin"
+    USER_ROLE: str = "user"

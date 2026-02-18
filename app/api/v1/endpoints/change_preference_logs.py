@@ -1,4 +1,4 @@
-from typing import List
+from typing import Dict, List, Any
 from fastapi import APIRouter, Depends, Path, Query, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
@@ -6,8 +6,9 @@ from app.database.database import get_db_session
 from app.services.change_preference_log_service import ChangePreferenceLogService
 from app.schemas.change_preference_log_schemas import ChangePreferenceLogResponse
 from app.schemas.base_schemas import BaseResponse
+from app.core.responses import ADMIN_RESPONSES, ADMIN_CRUD_RESPONSES
 from uuid import UUID
-from app.core.auth import get_current_admin_user
+from app.utils.auth import get_current_admin_user
 from app.schemas.user_schemas import UserResponse
 from app.models.products import Products
 
@@ -19,28 +20,25 @@ router = APIRouter()
     response_model=BaseResponse,
     summary="Get Change Preference Logs",
     description="Retrieve a paginated list of change preference logs - Admin only",
-    responses={
-        200: {"description": "Logs retrieved successfully"},
-        401: {"description": "Unauthorized"},
-        403: {"description": "Forbidden"},
-    },
+    responses=ADMIN_RESPONSES,
 )
 async def read_change_preference_logs(
-    skip: int = Query(0, ge=0, description="Number of records to skip for pagination"),
-    limit: int = Query(
-        100, ge=1, le=100, description="Maximum number of records to return"
+    page_number: int = Query(1, ge=1, description="Page number for pagination"),
+    page_size: int = Query(
+        100, ge=1, le=100, description="Number of change preference logs per page"
     ),
     db: AsyncSession = Depends(get_db_session),
     current_user: UserResponse = Depends(get_current_admin_user),
 ) -> BaseResponse:
     """Get all change preference logs - Admin only"""
     service = ChangePreferenceLogService(db)
-    logs: List[ChangePreferenceLogResponse] = await service.get_change_preference_logs(
-        skip=skip, limit=limit
+    logs: Dict[str, Any] = await service.get_change_preference_logs(
+        page_number=page_number, page_size=page_size
     )
     return BaseResponse(
         message="Change preference logs retrieved successfully",
-        data=[log.model_dump() for log in logs],
+        data=[log.model_dump() for log in logs["data"]],
+        metadata=logs["metadata"],
     )
 
 
@@ -49,12 +47,7 @@ async def read_change_preference_logs(
     response_model=BaseResponse,
     summary="Get Change Preference Log by ID",
     description="Retrieve a specific change preference log by its ID - Admin only",
-    responses={
-        200: {"description": "Log retrieved successfully"},
-        401: {"description": "Unauthorized"},
-        403: {"description": "Forbidden"},
-        404: {"description": "Log not found"},
-    },
+    responses=ADMIN_CRUD_RESPONSES,
 )
 async def read_change_preference_log(
     log_id: UUID,
@@ -76,12 +69,7 @@ async def read_change_preference_log(
     response_model=BaseResponse,
     summary="Get Change Preference Logs for Product",
     description="Retrieve all change preference logs for a specific product - Admin only",
-    responses={
-        200: {"description": "Logs retrieved successfully"},
-        401: {"description": "Unauthorized"},
-        403: {"description": "Forbidden"},
-        404: {"description": "Product not found"},
-    },
+    responses=ADMIN_CRUD_RESPONSES,
 )
 async def read_change_preference_logs_for_product(
     product_id: UUID = Path(..., description="ID of the product to retrieve logs for"),

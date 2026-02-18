@@ -1,12 +1,13 @@
-from typing import List
+from typing import Dict, List
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.database.database import get_db_session
 from app.services.activity_log_service import ActivityLogService
 from app.schemas.activity_log_schemas import ActivityLogUpdate, ActivityLogResponse
 from app.schemas.base_schemas import BaseResponse
+from app.core.responses import ADMIN_RESPONSES, ADMIN_CRUD_RESPONSES
 from uuid import UUID
-from app.core.auth import get_current_admin_user
+from app.utils.auth import get_current_admin_user
 from app.schemas.user_schemas import UserResponse
 
 router = APIRouter()
@@ -17,28 +18,27 @@ router = APIRouter()
     response_model=BaseResponse,
     summary="Get Activity Logs",
     description="Retrieve a list of activity logs - Admin only",
-    responses={
-        200: {"description": "Activity logs retrieved successfully"},
-        401: {"description": "Unauthorized"},
-        403: {"description": "Forbidden"},
-    },
+    responses=ADMIN_RESPONSES,
 )
 async def read_activity_logs(
-    skip: int = Query(0, ge=0, description="Number of records to skip for pagination"),
-    limit: int = Query(
-        100, ge=1, le=100, description="Maximum number of records to return"
+    page_number: int = Query(1, ge=1, description="Page number for pagination"),
+    page_size: int = Query(
+        100, ge=1, le=100, description="Number of activity logs per page"
     ),
     db: AsyncSession = Depends(get_db_session),
     current_user: UserResponse = Depends(get_current_admin_user),
 ) -> BaseResponse:
     """Get all activity logs - Admin only"""
     service = ActivityLogService(db)
-    logs: List[ActivityLogResponse] = await service.get_activity_logs(
-        skip=skip, limit=limit
-    )
+
+    logs: Dict[
+        List[ActivityLogResponse], Dict[str, int]
+    ] = await service.get_activity_logs(page_number=page_number, page_size=page_size)
+
     return BaseResponse(
         message="Activity logs retrieved successfully",
-        data=[log.model_dump() for log in logs],
+        data=logs["data"],
+        metadata=logs["metadata"],
     )
 
 
@@ -47,11 +47,7 @@ async def read_activity_logs(
     response_model=BaseResponse,
     summary="Get Activity Log by ID",
     description="Retrieve an activity log by ID - Admin only",
-    responses={
-        200: {"description": "Activity log retrieved successfully"},
-        401: {"description": "Unauthorized"},
-        403: {"description": "Forbidden"},
-    },
+    responses=ADMIN_CRUD_RESPONSES,
 )
 async def read_activity_log(
     activity_log_id: UUID,
@@ -71,11 +67,7 @@ async def read_activity_log(
     response_model=BaseResponse,
     summary="Update Activity Log",
     description="Update an activity log by ID - Admin only",
-    responses={
-        200: {"description": "Activity log updated successfully"},
-        401: {"description": "Unauthorized"},
-        403: {"description": "Forbidden"},
-    },
+    responses=ADMIN_CRUD_RESPONSES,
 )
 async def update_activity_log(
     activity_log_id: UUID,

@@ -1,4 +1,4 @@
-from typing import List
+from typing import Dict, Any
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.database.database import get_db_session
@@ -10,8 +10,9 @@ from app.schemas.user_schemas import (
     AdminPasswordChange,
 )
 from app.schemas.base_schemas import BaseResponse
+from app.core.responses import ADMIN_RESPONSES, ADMIN_CRUD_RESPONSES
 from uuid import UUID
-from app.core.auth import get_current_admin_user
+from app.utils.auth import get_current_admin_user
 
 router = APIRouter()
 
@@ -21,26 +22,23 @@ router = APIRouter()
     response_model=BaseResponse,
     summary="Get Users",
     description="Retrieve a list of users with pagination - Admin only",
-    responses={
-        200: {"description": "Users retrieved successfully"},
-        401: {"description": "Unauthorized"},
-        403: {"description": "Forbidden"},
-    },
+    responses=ADMIN_RESPONSES,
 )
 async def read_users(
-    skip: int = Query(0, ge=0, description="Number of users to skip for pagination"),
-    limit: int = Query(
-        100, ge=1, le=100, description="Maximum number of users to return"
-    ),
+    page_number: int = Query(1, ge=1, description="Page number for pagination"),
+    page_size: int = Query(100, ge=1, le=100, description="Number of users per page"),
     db: AsyncSession = Depends(get_db_session),
     current_user: UserResponse = Depends(get_current_admin_user),
 ) -> BaseResponse:
     """Get all users - Admin only (enforced by middleware)"""
     user_service = UserService(db)
-    users: List[UserResponse] = await user_service.get_users(skip=skip, limit=limit)
+    users: Dict[str, Any] = await user_service.get_users(
+        page_number=page_number, page_size=page_size
+    )
     return BaseResponse(
         message="Users retrieved successfully",
-        data=[user.model_dump() for user in users],
+        data=[user.model_dump() for user in users["data"]],
+        metadata=users["metadata"],
     )
 
 
@@ -50,10 +48,8 @@ async def read_users(
     summary="Create User",
     description="Create a new user - Admin only",
     responses={
-        200: {"description": "User created successfully"},
-        401: {"description": "Unauthorized"},
-        403: {"description": "Forbidden"},
-        422: {"description": "Validation error"},
+        **ADMIN_CRUD_RESPONSES,
+        400: {"description": "Username already registered"},
     },
 )
 async def create_user(
@@ -72,12 +68,7 @@ async def create_user(
     response_model=BaseResponse,
     summary="Get User by ID",
     description="Retrieve a user by ID - Admin only",
-    responses={
-        200: {"description": "User retrieved successfully"},
-        401: {"description": "Unauthorized"},
-        403: {"description": "Forbidden"},
-        404: {"description": "User not found"},
-    },
+    responses=ADMIN_CRUD_RESPONSES,
 )
 async def read_user(
     user_id: UUID,
@@ -95,13 +86,7 @@ async def read_user(
     response_model=BaseResponse,
     summary="Update User",
     description="Update a user by ID - Admin only",
-    responses={
-        200: {"description": "User updated successfully"},
-        401: {"description": "Unauthorized"},
-        403: {"description": "Forbidden"},
-        404: {"description": "User not found"},
-        422: {"description": "Validation error"},
-    },
+    responses=ADMIN_CRUD_RESPONSES,
 )
 async def update_user(
     user_id: UUID,
@@ -120,13 +105,7 @@ async def update_user(
     response_model=BaseResponse,
     summary="Change User Password",
     description="Change password for a user - Admin only",
-    responses={
-        200: {"description": "Password changed successfully"},
-        401: {"description": "Unauthorized"},
-        403: {"description": "Forbidden"},
-        404: {"description": "User not found"},
-        422: {"description": "Validation error"},
-    },
+    responses=ADMIN_CRUD_RESPONSES,
 )
 async def change_user_password(
     user_id: UUID,
@@ -136,7 +115,7 @@ async def change_user_password(
 ) -> BaseResponse:
     """Change password for a user - Admin only (enforced by middleware)"""
     user_service = UserService(db)
-    result: dict = await user_service.change_user_password(user_id, password_data)
+    result: Dict = await user_service.change_user_password(user_id, password_data)
     return BaseResponse(message=result["message"], data=None)
 
 
@@ -144,6 +123,10 @@ async def change_user_password(
     path="/{user_id}",
     response_model=BaseResponse,
     description="Delete a user by ID - Admin only",
+    responses={
+        **ADMIN_CRUD_RESPONSES,
+        400: {"description": "Cannot delete your own admin account"},
+    },
 )
 async def delete_user(
     user_id: UUID,
@@ -152,5 +135,5 @@ async def delete_user(
 ) -> BaseResponse:
     """Delete a user - Admin only (enforced by middleware)"""
     user_service = UserService(db)
-    result: dict = await user_service.delete_user(user_id)
+    result: Dict = await user_service.delete_user(user_id, current_user=current_user)
     return BaseResponse(message=result["message"], data=None)

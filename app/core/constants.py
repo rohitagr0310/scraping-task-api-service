@@ -4,3 +4,15 @@ class Constants:
     DATABASE_POOL_RECYCLE: int = 3600
     DATABASE_POOL_TIMEOUT: int = 30
     DATABASE_ECHO: bool = False
+
+
+class MiddlewareConstants:
+    PUBLIC_PATHS: list = [
+        "/api/v1/auth/login",
+        "/api/v1/auth/refresh-token",
+        "/health",
+        "/health/database",
+        "/docs",
+        "/openapi.json",
+        "/redoc",
+    ]

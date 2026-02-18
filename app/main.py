@@ -1,10 +1,14 @@
-from fastapi import FastAPI, Depends
-from app.database.database import get_db_session
+from fastapi import FastAPI, Depends, HTTPException
+from fastapi.exceptions import RequestValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import text
+
+from app.database.database import get_db_session
 from app.schemas.base_schemas import BaseResponse
 from app.api.v1.router import routers as v1_routers
 from app.core.config import Configs
+from app.middlewares.auth import AuthMiddleware
+from app.core.exceptions import GlobalExceptionHandler
 
 configs = Configs()
 
@@ -14,24 +18,25 @@ app = FastAPI(
     version="1.0.0",
 )
 
+# Add authentication middleware to enforce auth on all routes except those explicitly marked as public
+app.add_middleware(middleware_class=AuthMiddleware)
 
-app.include_router(router=v1_routers, prefix=configs.API_V1_STR)
-
-
-@app.get(
-    path="/",
-    description="Welcome endpoint for the Scraping Task API Service",
-    response_model=BaseResponse,
-    tags=["general"],
+# Register global exception handlers
+app.add_exception_handler(
+    exc_class_or_status_code=Exception,
+    handler=GlobalExceptionHandler.general_exception_handler,
 )
-async def home() -> BaseResponse:
-    return {
-        "message": "Welcome to the Scraping Task API Service!",
-        "data": {
-            "version": "1.0.0",
-            "description": "API service for managing scraping tasks",
-        },
-    }
+app.add_exception_handler(
+    exc_class_or_status_code=RequestValidationError,
+    handler=GlobalExceptionHandler.validation_exception_handler,
+)
+app.add_exception_handler(
+    exc_class_or_status_code=HTTPException,
+    handler=GlobalExceptionHandler.http_exception_handler,
+)
+
+# Include API routers
+app.include_router(router=v1_routers, prefix=configs.API_V1_STR)
 
 
 @app.get(
