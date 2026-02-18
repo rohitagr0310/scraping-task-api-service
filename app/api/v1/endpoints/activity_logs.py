@@ -1,4 +1,4 @@
-from typing import List
+from typing import Dict, List
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.database.database import get_db_session
@@ -21,21 +21,24 @@ router = APIRouter()
     responses=ADMIN_RESPONSES,
 )
 async def read_activity_logs(
-    skip: int = Query(0, ge=0, description="Number of records to skip for pagination"),
-    limit: int = Query(
-        100, ge=1, le=100, description="Maximum number of records to return"
+    page_number: int = Query(1, ge=1, description="Page number for pagination"),
+    page_size: int = Query(
+        100, ge=1, le=100, description="Number of activity logs per page"
     ),
     db: AsyncSession = Depends(get_db_session),
     current_user: UserResponse = Depends(get_current_admin_user),
 ) -> BaseResponse:
     """Get all activity logs - Admin only"""
     service = ActivityLogService(db)
-    logs: List[ActivityLogResponse] = await service.get_activity_logs(
-        skip=skip, limit=limit
-    )
+
+    logs: Dict[
+        List[ActivityLogResponse], Dict[str, int]
+    ] = await service.get_activity_logs(page_number=page_number, page_size=page_size)
+
     return BaseResponse(
         message="Activity logs retrieved successfully",
-        data=[log.model_dump() for log in logs],
+        data=logs["data"],
+        metadata=logs["metadata"],
     )
 
 

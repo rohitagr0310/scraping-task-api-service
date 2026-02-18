@@ -1,4 +1,4 @@
-from typing import List
+from typing import Dict, Any
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.database.database import get_db_session
@@ -25,19 +25,20 @@ router = APIRouter()
     responses=ADMIN_RESPONSES,
 )
 async def read_users(
-    skip: int = Query(0, ge=0, description="Number of users to skip for pagination"),
-    limit: int = Query(
-        100, ge=1, le=100, description="Maximum number of users to return"
-    ),
+    page_number: int = Query(1, ge=1, description="Page number for pagination"),
+    page_size: int = Query(100, ge=1, le=100, description="Number of users per page"),
     db: AsyncSession = Depends(get_db_session),
     current_user: UserResponse = Depends(get_current_admin_user),
 ) -> BaseResponse:
     """Get all users - Admin only (enforced by middleware)"""
     user_service = UserService(db)
-    users: List[UserResponse] = await user_service.get_users(skip=skip, limit=limit)
+    users: Dict[str, Any] = await user_service.get_users(
+        page_number=page_number, page_size=page_size
+    )
     return BaseResponse(
         message="Users retrieved successfully",
-        data=[user.model_dump() for user in users],
+        data=[user.model_dump() for user in users["data"]],
+        metadata=users["metadata"],
     )
 
 
@@ -114,7 +115,7 @@ async def change_user_password(
 ) -> BaseResponse:
     """Change password for a user - Admin only (enforced by middleware)"""
     user_service = UserService(db)
-    result: dict = await user_service.change_user_password(user_id, password_data)
+    result: Dict = await user_service.change_user_password(user_id, password_data)
     return BaseResponse(message=result["message"], data=None)
 
 
@@ -134,5 +135,5 @@ async def delete_user(
 ) -> BaseResponse:
     """Delete a user - Admin only (enforced by middleware)"""
     user_service = UserService(db)
-    result: dict = await user_service.delete_user(user_id, current_user=current_user)
+    result: Dict = await user_service.delete_user(user_id, current_user=current_user)
     return BaseResponse(message=result["message"], data=None)

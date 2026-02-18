@@ -1,10 +1,13 @@
 from pydantic import BaseModel, Field, ConfigDict
-from typing import Any
+from typing import Any, Dict
 
 
 class BaseResponseStructure(BaseModel):
     message: str = Field(..., min_length=1, description="Response message")
     data: Any = Field(None, description="Response data")
+    metadata: Dict = Field(
+        None, description="Optional metadata for pagination or additional info"
+    )
 
 
 class BaseResponse(BaseResponseStructure):
@@ -21,7 +24,12 @@ class ValidationErrorResponse(BaseResponseStructure):
             "examples": [
                 {
                     "message": "Validation error",
-                    "data": {"errors": []},
+                    "data": {
+                        "errors": [
+                            {"field": "field_name1", "message": "error message"},
+                            {"field": "field_name2", "message": "error message"},
+                        ]
+                    },
                 }
             ]
         }

@@ -63,9 +63,6 @@ class ProductDescriptionUpdate(BaseModel):
     image_url: Optional[str] = Field(None, description="Product image URL")
     highlights: Optional[Dict[str, Any]] = Field(None, description="Product highlights")
     description: Optional[str] = Field(None, description="Product description")
-    is_preferred: Optional[bool] = Field(
-        None, description="Whether this is the preferred product"
-    )
 
 
 class ProductDescriptionResponse(ProductDescriptionBase):

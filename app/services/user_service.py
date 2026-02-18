@@ -9,7 +9,7 @@ from app.schemas.user_schemas import (
 )
 from app.utils.auth import get_password_hash
 from fastapi import HTTPException
-from typing import Any, Dict, List, Sequence, Tuple
+from typing import Any, Dict, Sequence, Tuple
 from uuid import UUID
 
 
@@ -35,12 +35,40 @@ class UserService:
             raise HTTPException(status_code=404, detail="User not found")
         return user
 
-    async def get_users(self, skip: int = 0, limit: int = 100) -> List[UserResponse]:
+    async def get_users(
+        self, page_number: int = 1, page_size: int = 100
+    ) -> Dict[str, Any]:
+        skip = (page_number - 1) * page_size
+        limit = page_size
+
+        # Get total count separately
+        total_result = await self.db.execute(
+            select(func.count()).select_from(User).where(User.deleted_at.is_(None))
+        )
+        total = total_result.scalar()
+        page_metadata: Dict[str, int] = {
+            "page_number": page_number,
+            "total_pages": 0,
+            "size": limit,
+            "total": total,
+        }
+        page_metadata["total_pages"] = (total + limit - 1) // limit
+
+        if page_number > page_metadata["total_pages"] and total > 0:
+            from fastapi import HTTPException
+
+            raise HTTPException(status_code=404, detail="Page not found")
+
         result: Result[Tuple[User]] = await self.db.execute(
             select(User).where(User.deleted_at.is_(None)).offset(skip).limit(limit)
         )
         users: Sequence[User] = result.scalars().all()
-        return [UserResponse.from_orm(user) for user in users]
+        data = [UserResponse.from_orm(user) for user in users]
+
+        return {
+            "data": data,
+            "metadata": page_metadata,
+        }
 
     async def create_user(self, user_data: UserCreate) -> UserResponse:
         # Check if username exists
@@ -71,7 +99,7 @@ class UserService:
         if not user:
             raise HTTPException(status_code=404, detail="User not found")
 
-        update_data: Dict[str, Any] = user_data.dict(exclude_unset=True)
+        update_data: Dict[str, Any] = user_data.Dict(exclude_unset=True)
         if "password" in update_data:
             update_data["password_hash"] = get_password_hash(
                 update_data.pop("password")
@@ -86,7 +114,7 @@ class UserService:
 
     async def delete_user(
         self, user_id: UUID, current_user: UserResponse = None
-    ) -> dict:
+    ) -> Dict:
         # Prevent admin from deleting themselves
         if current_user and str(user_id) == str(current_user.id):
             raise HTTPException(
@@ -109,7 +137,7 @@ class UserService:
 
     async def change_user_password(
         self, user_id: UUID, password_data: AdminPasswordChange
-    ) -> dict:
+    ) -> Dict:
         # Verify user exists
         result = await self.db.execute(
             select(User).where(User.id == user_id, User.deleted_at.is_(None))
