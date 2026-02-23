@@ -6,6 +6,7 @@ from sqlalchemy import text
 from app.database.database import get_db_session
 from app.schemas.base_schemas import BaseResponse
 from app.api.v1.router import routers as v1_routers
+from app.api.ui.router import router as ui_router
 from app.core.config import Configs
 from app.middlewares.auth import AuthMiddleware
 from app.core.exceptions import GlobalExceptionHandler
@@ -37,6 +38,9 @@ app.add_exception_handler(
 
 # Include API routers
 app.include_router(router=v1_routers, prefix=configs.API_V1_STR)
+
+# Include UI (Jinja2) router
+app.include_router(router=ui_router, prefix="/ui")
 
 
 @app.get(
