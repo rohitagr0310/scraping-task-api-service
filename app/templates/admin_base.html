@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en" class="h-full bg-gray-50">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{% block title %}Admin{% endblock %} — Scraping Task Manager</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"
+    ></script>
+  </head>
+  <body class="h-full" x-data="sidebarData()" x-init="init()">
+    <div class="flex h-full min-h-screen">
+      <!-- Sidebar -->
+      <aside class="flex flex-col w-64 bg-gray-900 text-white flex-shrink-0">
+        <!-- Logo -->
+        <div class="flex items-center gap-3 px-5 py-5 border-b border-gray-700">
+          <div
+            class="h-8 w-8 rounded-lg bg-indigo-500 flex items-center justify-center"
+          >
+            <svg
+              class="h-5 w-5 text-white"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
+              />
+            </svg>
+          </div>
+          <div>
+            <p class="text-sm font-semibold leading-none">Scraping Manager</p>
+            <p class="text-xs text-gray-400 mt-0.5">Admin Panel</p>
+          </div>
+        </div>
+
+        <!-- Nav items -->
+        <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+          {% set nav_items = [ ('Products', '/ui/admin/products', 'M20 7l-8-4-8
+          4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4'), ('Users',
+          '/ui/admin/users', 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112
+          0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z'),
+          ('Scraper Runs', '/ui/admin/scraper-runs', 'M13 10V3L4
+          14h7v7l9-11h-7z'), ('Activity Logs', '/ui/admin/activity-logs', 'M9
+          5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2
+          2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3
+          4h3m-6-4h.01M9 16h.01'), ('Pref. Changes',
+          '/ui/admin/change-preference-logs', 'M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0
+          0l4 4m-4-4l4-4'), ] %} {% for label, href, icon_path in nav_items %}
+          <a
+            href="{{ href }}"
+            class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors {% if request.url.path == href %} bg-indigo-600 text-white {% else %} text-gray-300 hover:bg-gray-800 hover:text-white {% endif %}"
+          >
+            <svg
+              class="h-5 w-5 flex-shrink-0"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="{{ icon_path }}"
+              />
+            </svg>
+            {{ label }}
+          </a>
+          {% endfor %}
+        </nav>
+
+        <!-- User section -->
+        <div class="border-t border-gray-700 px-4 py-4">
+          <div class="flex items-center gap-3 mb-3">
+            <div
+              class="h-9 w-9 rounded-full bg-indigo-500 flex items-center justify-center text-sm font-bold text-white"
+              x-text="username ? username[0].toUpperCase() : 'A'"
+            ></div>
+            <div class="min-w-0">
+              <p
+                class="text-sm font-medium text-white truncate"
+                x-text="username"
+              ></p>
+              <p class="text-xs text-gray-400">Administrator</p>
+            </div>
+          </div>
+          <button
+            @click="logout()"
+            class="flex items-center gap-2 w-full px-3 py-2 rounded-lg text-sm text-gray-300 hover:bg-gray-800 hover:text-white transition-colors"
+          >
+            <svg
+              class="h-4 w-4"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
+              />
+            </svg>
+            Sign out
+          </button>
+        </div>
+      </aside>
+
+      <!-- Main area -->
+      <div class="flex-1 flex flex-col min-w-0 overflow-auto">
+        {% block content %}{% endblock %}
+      </div>
+    </div>
+
+    <script>
+      const API = "/api/v1";
+
+      function authHeaders() {
+        return {
+          Authorization: "Bearer " + localStorage.getItem("access_token"),
+          "Content-Type": "application/json",
+        };
+      }
+
+      async function apiFetch(url, opts = {}) {
+        const res = await fetch(url, {
+          ...opts,
+          headers: { ...authHeaders(), ...(opts.headers || {}) },
+        });
+        if (res.status === 401) {
+          localStorage.clear();
+          window.location.href = "/ui/login";
+          throw new Error("Unauthorized");
+        }
+        if (res.status === 403) {
+          throw new Error("Forbidden");
+        }
+        return res.json();
+      }
+
+      function logout() {
+        const token = localStorage.getItem("access_token");
+        if (token) {
+          fetch(API + "/auth/logout", {
+            method: "POST",
+            headers: authHeaders(),
+          }).catch(() => {});
+        }
+        localStorage.clear();
+        window.location.href = "/ui/login";
+      }
+
+      function sidebarData() {
+        return {
+          username: localStorage.getItem("username") || "Admin",
+          init() {
+            if (!localStorage.getItem("access_token")) {
+              window.location.href = "/ui/login";
+              return;
+            }
+            if (localStorage.getItem("user_role") !== "admin") {
+              window.location.href = "/ui/dashboard";
+            }
+          },
+          logout,
+        };
+      }
+    </script>
+    {% block scripts %}{% endblock %}
+  </body>
+</html>

@@ -1,0 +1,264 @@
+{% extends "admin_base.html" %} {% block title %}Scraper Runs{% endblock %} {%
+block content %}
+<div x-data="adminScraperRuns()" x-init="init()">
+  <!-- Page header -->
+  <div
+    class="bg-white border-b border-gray-200 px-8 py-5 flex items-center justify-between"
+  >
+    <div>
+      <h1 class="text-xl font-semibold text-gray-900">Scraper Runs</h1>
+      <p class="text-sm text-gray-500 mt-0.5">
+        History of all scraping jobs and their performance metrics
+      </p>
+    </div>
+    <div class="flex items-center gap-3">
+      <label class="text-sm text-gray-600">Filter:</label>
+      <select
+        x-model="filterTool"
+        class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+      >
+        <option value="">All Tools</option>
+        <option value="BEAUTIFULSOUP">BeautifulSoup</option>
+        <option value="SCRAPY">Scrapy</option>
+        <option value="PLAYWRIGHT">Playwright</option>
+        <option value="SELENIUM">Selenium</option>
+        <option value="MANUAL">Manual</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="px-8 py-6">
+    <!-- Loading -->
+    <div x-show="loading" class="flex justify-center py-16">
+      <svg
+        class="animate-spin h-8 w-8 text-indigo-600"
+        fill="none"
+        viewBox="0 0 24 24"
+      >
+        <circle
+          class="opacity-25"
+          cx="12"
+          cy="12"
+          r="10"
+          stroke="currentColor"
+          stroke-width="4"
+        ></circle>
+        <path
+          class="opacity-75"
+          fill="currentColor"
+          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+        ></path>
+      </svg>
+    </div>
+
+    <!-- Summary stat bar -->
+    <div x-show="!loading" class="grid grid-cols-4 gap-4 mb-6">
+      <div class="bg-white rounded-xl ring-1 ring-gray-200 p-4 text-center">
+        <p
+          class="text-2xl font-bold text-gray-900"
+          x-text="filtered.length"
+        ></p>
+        <p class="text-xs text-gray-500 mt-0.5">Total Runs</p>
+      </div>
+      <div class="bg-white rounded-xl ring-1 ring-gray-200 p-4 text-center">
+        <p
+          class="text-2xl font-bold text-green-600"
+          x-text="totalSucceeded"
+        ></p>
+        <p class="text-xs text-gray-500 mt-0.5">Total Succeeded</p>
+      </div>
+      <div class="bg-white rounded-xl ring-1 ring-gray-200 p-4 text-center">
+        <p class="text-2xl font-bold text-red-500" x-text="totalFailed"></p>
+        <p class="text-xs text-gray-500 mt-0.5">Total Failed</p>
+      </div>
+      <div class="bg-white rounded-xl ring-1 ring-gray-200 p-4 text-center">
+        <p
+          class="text-2xl font-bold text-indigo-600"
+          x-text="avgExecTime + 's'"
+        ></p>
+        <p class="text-xs text-gray-500 mt-0.5">Avg Exec Time</p>
+      </div>
+    </div>
+
+    <div
+      x-show="!loading"
+      class="bg-white rounded-xl ring-1 ring-gray-200 shadow-sm"
+    >
+      <div class="px-6 py-4 border-b border-gray-100">
+        <h2 class="text-sm font-semibold text-gray-900">Run History</h2>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-100 text-sm">
+          <thead class="bg-gray-50 text-xs text-gray-500 uppercase">
+            <tr>
+              <th class="px-6 py-3 text-left">Tool</th>
+              <th class="px-6 py-3 text-left">Run Type</th>
+              <th class="px-6 py-3 text-left">Started At</th>
+              <th class="px-6 py-3 text-left">Duration</th>
+              <th class="px-6 py-3 text-right">Attempted</th>
+              <th class="px-6 py-3 text-right">Succeeded</th>
+              <th class="px-6 py-3 text-right">Failed</th>
+              <th class="px-6 py-3 text-right">Items/min</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-50">
+            <template x-for="run in filtered" :key="run.id">
+              <tr class="hover:bg-gray-50">
+                <td class="px-6 py-3">
+                  <span
+                    class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-700"
+                    x-text="run.tool_used?.toLowerCase()"
+                  ></span>
+                </td>
+                <td
+                  class="px-6 py-3 text-gray-600 capitalize"
+                  x-text="run.run_type"
+                ></td>
+                <td
+                  class="px-6 py-3 text-gray-600"
+                  x-text="formatDate(run.started_at)"
+                ></td>
+                <td
+                  class="px-6 py-3 text-gray-600"
+                  x-text="run.execution_time_seconds ? run.execution_time_seconds.toFixed(1) + 's' : '—'"
+                ></td>
+                <td
+                  class="px-6 py-3 text-right text-gray-700"
+                  x-text="run.total_attempted"
+                ></td>
+                <td
+                  class="px-6 py-3 text-right text-green-600 font-medium"
+                  x-text="run.total_succeeded"
+                ></td>
+                <td
+                  class="px-6 py-3 text-right text-red-500"
+                  x-text="run.total_failed"
+                ></td>
+                <td
+                  class="px-6 py-3 text-right text-gray-600"
+                  x-text="run.items_per_minute ? run.items_per_minute.toFixed(1) : '—'"
+                ></td>
+              </tr>
+            </template>
+            <tr x-show="!loading && filtered.length === 0">
+              <td colspan="8" class="px-6 py-8 text-center text-gray-400">
+                No scraper runs found.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <!-- Pagination -->
+      <div
+        x-show="!loading"
+        class="px-6 py-4 border-t border-gray-100 flex items-center justify-between"
+      >
+        <span
+          class="text-sm text-gray-500"
+          x-text="`Page ${page} of ${totalPages} — ${total} total runs`"
+        ></span>
+        <div class="flex items-center gap-2">
+          <select
+            x-model="pageSize"
+            @change="changePageSize($event.target.value)"
+            class="border border-gray-300 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          >
+            <option value="20">20 per page</option>
+            <option value="50">50 per page</option>
+            <option value="100">100 per page</option>
+          </select>
+          <button
+            @click="loadPage(page - 1)"
+            :disabled="page <= 1 || loading"
+            class="px-3 py-1.5 text-sm rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            &#8592; Prev
+          </button>
+          <button
+            @click="loadPage(page + 1)"
+            :disabled="page >= totalPages || loading"
+            class="px-3 py-1.5 text-sm rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            Next &#8594;
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %} {% block scripts %}
+<script>
+  function adminScraperRuns() {
+    return {
+      loading: true,
+      runs: [],
+      filterTool: "",
+      page: 1,
+      totalPages: 1,
+      total: 0,
+      pageSize: 20,
+
+      get filtered() {
+        if (!this.filterTool) return this.runs;
+        return this.runs.filter((r) => r.tool_used === this.filterTool);
+      },
+
+      get totalSucceeded() {
+        return this.filtered.reduce((s, r) => s + (r.total_succeeded || 0), 0);
+      },
+
+      get totalFailed() {
+        return this.filtered.reduce((s, r) => s + (r.total_failed || 0), 0);
+      },
+
+      get avgExecTime() {
+        const valid = this.filtered.filter(
+          (r) => r.execution_time_seconds != null,
+        );
+        if (!valid.length) return "—";
+        return (
+          valid.reduce((s, r) => s + r.execution_time_seconds, 0) / valid.length
+        ).toFixed(1);
+      },
+
+      async init() {
+        await this.loadPage(1);
+      },
+
+      async loadPage(n) {
+        this.loading = true;
+        const res = await apiFetch(
+          API +
+            "/admin/scraper-runs?page_number=" +
+            n +
+            "&page_size=" +
+            this.pageSize,
+        );
+        this.runs = Array.isArray(res.data)
+          ? res.data
+          : res.data?.scraper_runs || res.data?.items || res.data?.runs || [];
+        this.page = res.metadata?.page_number ?? n;
+        this.totalPages = res.metadata?.total_pages ?? 1;
+        this.total = res.metadata?.total ?? this.runs.length;
+        this.loading = false;
+      },
+
+      formatDate(d) {
+        return d
+          ? new Date(d).toLocaleString("en-US", {
+              month: "short",
+              day: "numeric",
+              hour: "2-digit",
+              minute: "2-digit",
+            })
+          : "—";
+      },
+
+      changePageSize(value) {
+        this.pageSize = parseInt(value);
+        this.loadPage(1);
+      },
+    };
+  }
+</script>
+{% endblock %}
