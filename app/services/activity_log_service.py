@@ -1,5 +1,5 @@
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from app.models.activity_log import ActivityLog
 from app.schemas.activity_log_schemas import ActivityLogUpdate, ActivityLogResponse
 from fastapi import HTTPException
@@ -32,7 +32,9 @@ class ActivityLogService:
 
         # Get total count separately
         total_result = await self.db.execute(
-            select(ActivityLog).where(ActivityLog.deleted_at.is_(None))
+            select(func.count())
+            .select_from(ActivityLog)
+            .where(ActivityLog.deleted_at.is_(None))
         )
         page_metadata: Dict[str, int] = {
             "page_number": page_number,
@@ -40,7 +42,7 @@ class ActivityLogService:
             "size": limit,
             "total": 0,
         }
-        page_metadata["total"] = total_result.scalars().all().__len__()
+        page_metadata["total"] = total_result.scalar()
         page_metadata["total_pages"] = (page_metadata["total"] + limit - 1) // limit
         total_pages = (page_metadata["total"] + limit - 1) // limit
 
@@ -76,7 +78,7 @@ class ActivityLogService:
         if not activity_log:
             raise HTTPException(status_code=404, detail="Activity log not found")
 
-        update_Dict = update_data.Dict(exclude_unset=True)
+        update_Dict = update_data.model_dump(exclude_unset=True)
         if update_Dict:
             await self.db.execute(
                 update(ActivityLog)

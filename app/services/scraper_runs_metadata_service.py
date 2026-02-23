@@ -9,6 +9,24 @@ class ScraperRunsMetadataService:
     def __init__(self, db: AsyncSession):
         self.db: AsyncSession = db
 
+    async def get_scraper_run_metadata(
+        self, run_id: str
+    ) -> ScraperRunsMetadataResponse:
+        result = await self.db.execute(
+            select(ScraperRunsMetadata).where(
+                ScraperRunsMetadata.id == run_id,
+                ScraperRunsMetadata.deleted_at.is_(None),
+            )
+        )
+        run_metadata = result.scalar_one_or_none()
+        if not run_metadata:
+            from fastapi import HTTPException
+
+            raise HTTPException(
+                status_code=404, detail="Scraper run metadata not found"
+            )
+        return ScraperRunsMetadataResponse.from_orm(run_metadata)
+
     async def get_scraper_runs(
         self, page_number: int = 1, page_size: int = 100
     ) -> Dict[str, Any]:
