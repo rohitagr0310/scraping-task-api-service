@@ -10,18 +10,17 @@
       src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"
     ></script>
   </head>
-  <body class="h-full flex flex-col" x-data="userProducts()" x-init="init()">
-    <!-- Navbar -->
-    <nav class="bg-white border-b border-gray-200 flex-shrink-0">
-      <div
-        class="max-w-screen-xl mx-auto px-6 flex justify-between h-14 items-center"
-      >
-        <div class="flex items-center gap-2">
+  <body class="h-full" x-data="userProducts()" x-init="init()">
+    <div class="flex h-full min-h-screen">
+      <!-- Sidebar -->
+      <aside class="flex flex-col w-64 bg-gray-900 text-white flex-shrink-0">
+        <!-- Logo -->
+        <div class="flex items-center gap-3 px-5 py-5 border-b border-gray-700">
           <div
-            class="h-7 w-7 rounded bg-indigo-600 flex items-center justify-center"
+            class="h-8 w-8 rounded-lg bg-indigo-500 flex items-center justify-center"
           >
             <svg
-              class="h-4 w-4 text-white"
+              class="h-5 w-5 text-white"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
@@ -34,37 +33,213 @@
               />
             </svg>
           </div>
-          <span class="text-sm font-semibold text-gray-900"
-            >Scraping Task Manager</span
-          >
-        </div>
-        <div class="flex items-center gap-4">
-          <input
-            type="text"
-            x-model="search"
-            placeholder="Search by URL…"
-            class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm w-60 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-          />
-          <div class="flex items-center gap-2 border-l border-gray-200 pl-4">
-            <span class="text-sm text-gray-700" x-text="username"></span>
-            <span
-              class="text-xs text-gray-400 capitalize"
-              x-text="'(' + role + ')'"
-            ></span>
-            <button
-              @click="logout()"
-              class="ml-2 text-sm text-red-600 hover:text-red-700 font-medium px-2 py-1 rounded hover:bg-red-50 transition-colors"
-            >
-              Logout
-            </button>
+          <div>
+            <p class="text-sm font-semibold leading-none">Scraping Manager</p>
+            <p class="text-xs text-gray-400 mt-0.5">User Dashboard</p>
           </div>
         </div>
-      </div>
-    </nav>
 
-    <!-- Main -->
-    <main class="flex-1 overflow-auto">
-      <div class="max-w-screen-xl mx-auto px-6 py-6">
+        <!-- Nav items -->
+        <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+          <a
+            href="/ui/dashboard"
+            class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors bg-indigo-600 text-white"
+          >
+            <svg
+              class="h-5 w-5 flex-shrink-0"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
+              />
+            </svg>
+            Products
+          </a>
+        </nav>
+
+        <!-- User section -->
+        <div class="border-t border-gray-700 px-4 py-4">
+          <div class="flex items-center gap-3 mb-3">
+            <div
+              class="h-9 w-9 rounded-full bg-indigo-500 flex items-center justify-center text-sm font-bold text-white"
+              x-text="username ? username[0].toUpperCase() : 'U'"
+            ></div>
+            <div class="min-w-0">
+              <p
+                class="text-sm font-medium text-white truncate"
+                x-text="username"
+              ></p>
+              <p class="text-xs text-gray-400" x-text="role"></p>
+            </div>
+          </div>
+          <button
+            @click="logout()"
+            class="flex items-center gap-2 w-full px-3 py-2 rounded-lg text-sm text-gray-300 hover:bg-gray-800 hover:text-white transition-colors"
+          >
+            <svg
+              class="h-4 w-4"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
+              />
+            </svg>
+            Logout
+          </button>
+        </div>
+      </aside>
+
+      <!-- Main content -->
+      <div class="flex-1 flex flex-col overflow-hidden">
+        <!-- Top bar with search -->
+        <div class="bg-white border-b border-gray-200 px-6 py-4 flex-shrink-0">
+          <div class="flex items-center justify-between">
+            <h1 class="text-xl font-semibold text-gray-900">Products</h1>
+            <input
+              type="text"
+              x-model="search"
+              placeholder="Search by URL…"
+              class="border border-gray-300 rounded-lg px-3 py-2 text-sm w-64 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+        </div>
+
+        <!-- Main content area -->
+        <main class="flex-1 overflow-auto">
+          <div class="px-6 py-6">
+            <!-- Loading -->
+            <div x-show="loading" class="flex justify-center py-20">
+              <svg
+                class="animate-spin h-8 w-8 text-indigo-600"
+                fill="none"
+                viewBox="0 0 24 24"
+              >
+                <circle
+                  class="opacity-25"
+                  cx="12"
+                  cy="12"
+                  r="10"
+                  stroke="currentColor"
+                  stroke-width="4"
+                ></circle>
+                <path
+                  class="opacity-75"
+                  fill="currentColor"
+                  d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+                ></path>
+              </svg>
+            </div>
+
+            <div x-show="!loading">
+              <!-- Table header row -->
+              <div class="flex items-center justify-between mb-4">
+                <h1 class="text-lg font-semibold text-gray-900">All Products</h1>
+                <span
+                  class="text-sm text-gray-400"
+                  x-text="(search ? filtered.length + ' matched' : total + ' total') + ' products'"
+                ></span>
+              </div>
+
+              <!-- Products table -->
+              <div
+                class="bg-white rounded-xl ring-1 ring-gray-200 shadow-sm overflow-x-auto"
+              >
+                <table class="min-w-full divide-y divide-gray-200 text-sm">
+                  <thead
+                    class="bg-gray-50 text-xs text-gray-500 uppercase tracking-wider"
+                  >
+                    <tr>
+                      <th class="px-6 py-3 text-left">Name</th>
+                      <th class="px-6 py-3 text-left">Price</th>
+                      <th class="px-6 py-3 text-left">Discount %</th>
+                      <th class="px-6 py-3 text-left">Rating</th>
+                      <th class="px-6 py-3 text-left">Rating Count</th>
+                      <th class="px-6 py-3 text-left">Review Count</th>
+                      <th class="px-6 py-3 text-left">Description</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-gray-100">
+                    <template x-for="p in filtered" :key="p.id">
+                      <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4 text-gray-900">
+                          <span x-text="p.name || '—'"></span>
+                        </td>
+                        <td class="px-6 py-4 text-gray-700">
+                          <span x-text="p.price ? '$' + p.price : '—'"></span>
+                        </td>
+                        <td class="px-6 py-4 text-gray-700">
+                          <span x-text="p.discount_percent ? p.discount_percent + '%' : '—'"></span>
+                        </td>
+                        <td class="px-6 py-4 text-gray-700">
+                          <span x-text="p.rating ? p.rating + '/5' : '—'"></span>
+                        </td>
+                        <td class="px-6 py-4 text-gray-700">
+                          <span x-text="p.rating_count || '—'"></span>
+                        </td>
+                        <td class="px-6 py-4 text-gray-700">
+                          <span x-text="p.review_count || '—'"></span>
+                        </td>
+                        <td class="px-6 py-4 text-gray-700 max-w-xs truncate">
+                          <span x-text="p.description || '—'"></span>
+                        </td>
+                      </tr>
+                    </template>
+                    <tr x-show="filtered.length === 0">
+                      <td colspan="7" class="px-6 py-10 text-center text-gray-400">
+                        No products found.
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <!-- Pagination -->
+              <div class="mt-4 flex items-center justify-between">
+                <span
+                  class="text-sm text-gray-500"
+                  x-text="`Page ${page} of ${totalPages} — ${total} total products`"
+                ></span>
+                <div class="flex items-center gap-2">
+                  <select
+                    x-model="pageSize"
+                    @change="changePageSize($event.target.value)"
+                    class="border border-gray-300 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  >
+                    <option value="20">20 per page</option>
+                    <option value="50">50 per page</option>
+                    <option value="100">100 per page</option>
+                    <option value="200">200 per page</option>
+                  </select>
+                  <button
+                    @click="loadPage(page - 1)"
+                    :disabled="page <= 1 || loading"
+                    class="px-3 py-1.5 text-sm rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    &#8592; Prev
+                  </button>
+                  <button
+                    @click="loadPage(page + 1)"
+                    :disabled="page >= totalPages || loading"
+                    class="px-3 py-1.5 text-sm rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    Next &#8594;
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
         <!-- Loading -->
         <div x-show="loading" class="flex justify-center py-20">
           <svg
@@ -107,52 +282,40 @@
                 class="bg-gray-50 text-xs text-gray-500 uppercase tracking-wider"
               >
                 <tr>
-                  <th class="px-5 py-3 text-left">URL</th>
-                  <th class="px-5 py-3 text-left">Preferred Tool</th>
                   <th class="px-5 py-3 text-left">Name</th>
                   <th class="px-5 py-3 text-right">Price</th>
+                  <th class="px-5 py-3 text-right">Discount %</th>
                   <th class="px-5 py-3 text-right">Rating</th>
-                  <th class="px-5 py-3 text-right">Reviews</th>
+                  <th class="px-5 py-3 text-right">Rating Count</th>
+                  <th class="px-5 py-3 text-right">Review Count</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-gray-100">
                 <template x-for="p in filtered" :key="p.id">
                   <tr class="hover:bg-gray-50">
-                    <td class="px-5 py-3 max-w-xs truncate">
-                      <a
-                        :href="p.url"
-                        target="_blank"
-                        x-text="p.url"
-                        class="text-indigo-600 hover:underline"
-                      ></a>
-                    </td>
-                    <td class="px-5 py-3">
-                      <span
-                        x-show="p.preferred_description"
-                        class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700"
-                        x-text="p.preferred_description?.tool_used?.toLowerCase() ?? ''"
-                      ></span>
-                      <span
-                        x-show="!p.preferred_description"
-                        class="text-gray-400 text-xs"
-                        >—</span
-                      >
-                    </td>
                     <td
                       class="px-5 py-3 text-gray-700 max-w-xs truncate"
-                      x-text="p.preferred_description?.name ?? '—'"
+                      x-text="p.name ?? '—'"
                     ></td>
                     <td
                       class="px-5 py-3 text-right text-gray-700"
-                      x-text="p.preferred_description?.price != null ? '$' + Number(p.preferred_description.price).toFixed(2) : '—'"
+                      x-text="p.price != null ? '$' + Number(p.price).toFixed(2) : '—'"
                     ></td>
                     <td
                       class="px-5 py-3 text-right text-gray-700"
-                      x-text="p.preferred_description?.rating ?? '—'"
+                      x-text="p.discount_percent ?? '—'"
                     ></td>
                     <td
                       class="px-5 py-3 text-right text-gray-700"
-                      x-text="p.preferred_description?.review_count ?? '—'"
+                      x-text="p.rating ?? '—'"
+                    ></td>
+                    <td
+                      class="px-5 py-3 text-right text-gray-700"
+                      x-text="p.rating_count ?? '—'"
+                    ></td>
+                    <td
+                      class="px-5 py-3 text-right text-gray-700"
+                      x-text="p.review_count ?? '—'"
                     ></td>
                   </tr>
                 </template>
@@ -250,7 +413,7 @@
           get filtered() {
             const q = this.search.trim().toLowerCase();
             if (!q) return this.products;
-            return this.products.filter((p) => p.url.toLowerCase().includes(q));
+            return this.products.filter((p) => p.name?.toLowerCase().includes(q));
           },
 
           async init() {
@@ -274,12 +437,7 @@
               const raw = Array.isArray(res.data)
                 ? res.data
                 : (res.data?.products ?? res.data?.items ?? []);
-              this.products = raw.map((p) => ({
-                ...p,
-                preferred_description:
-                  (p.product_descriptions || []).find((d) => d.is_preferred) ||
-                  null,
-              }));
+              this.products = raw;
               this.page = res.metadata?.page_number ?? n;
               this.totalPages = res.metadata?.total_pages ?? 1;
               this.total = res.metadata?.total ?? raw.length;
@@ -298,5 +456,6 @@
         };
       }
     </script>
+    {% block scripts %}{% endblock %}
   </body>
 </html>
