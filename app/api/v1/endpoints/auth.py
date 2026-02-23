@@ -69,7 +69,7 @@ async def logout(
         payload = decode_access_token(token)
         jti = payload.get("jti")
         if jti:
-            await blacklist_token(jti, db)
+            await blacklist_token(jti, str(current_user.id), db)
     return BaseResponse(message="Logout successful", data=None)
 
 

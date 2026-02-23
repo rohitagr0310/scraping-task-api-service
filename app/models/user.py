@@ -10,7 +10,7 @@ from app.database.database import Base
 from app.models.enums import user_role_enum
 from datetime import datetime
 import uuid
-from sqlalchemy.orm import mapped_column
+from sqlalchemy.orm import mapped_column, relationship
 
 
 class User(Base):
@@ -31,3 +31,8 @@ class User(Base):
         DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow
     )
     deleted_at: MappedColumn[Any] = mapped_column(DateTime, nullable=True)
+
+    # Relationship to blacklisted tokens
+    blacklisted_tokens: MappedColumn[Any] = relationship(
+        "BlacklistedToken", back_populates="user", cascade="all, delete-orphan"
+    )

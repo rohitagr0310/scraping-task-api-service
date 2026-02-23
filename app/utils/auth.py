@@ -18,11 +18,51 @@ pwd_context = CryptContext(schemes=["argon2"], deprecated="auto")
 security = HTTPBearer()
 
 
-async def blacklist_token(jti: str, db: AsyncSession) -> None:
-    """Revoke a token by persisting its jti to the database."""
-    entry = BlacklistedToken(jti=jti)
+async def blacklist_token(jti: str, user_id: str, db: AsyncSession) -> None:
+    """Revoke a token by persisting its jti and user_id to the database."""
+    # First, clean up old blacklisted tokens for this user (keep only last 10)
+    await cleanup_old_blacklisted_tokens(user_id, db, keep_recent=10)
+
+    entry = BlacklistedToken(jti=jti, user_id=user_id)
     db.add(entry)
     await db.commit()
+
+
+async def cleanup_old_blacklisted_tokens(
+    user_id: str, db: AsyncSession, keep_recent: int = 10
+) -> None:
+    """Clean up old blacklisted tokens for a user, keeping only the most recent N tokens."""
+
+    # Get all blacklisted tokens for this user, ordered by blacklisted_at desc
+    result = await db.execute(
+        select(BlacklistedToken)
+        .where(BlacklistedToken.user_id == user_id)
+        .order_by(BlacklistedToken.blacklisted_at.desc())
+    )
+    tokens = result.scalars().all()
+
+    # If we have more than keep_recent tokens, delete the older ones
+    if len(tokens) >= keep_recent:
+        tokens_to_delete = tokens[keep_recent:]
+        for token in tokens_to_delete:
+            await db.delete(token)
+        await db.commit()
+
+
+async def cleanup_expired_blacklisted_tokens(
+    db: AsyncSession, days_old: int = 30
+) -> int:
+    """Clean up blacklisted tokens older than specified days. Returns number of deleted tokens."""
+    from sqlalchemy import delete
+    from datetime import datetime, timedelta
+
+    cutoff_date = datetime.utcnow() - timedelta(days=days_old)
+
+    result = await db.execute(
+        delete(BlacklistedToken).where(BlacklistedToken.blacklisted_at < cutoff_date)
+    )
+    await db.commit()
+    return result.rowcount
 
 
 async def is_token_blacklisted(jti: str, db: AsyncSession) -> bool:
