@@ -1,10 +1,14 @@
 from datetime import datetime, timedelta
 from typing import Optional
+import uuid
 from fastapi.security import HTTPBearer
 from jose import jwt, JWTError, ExpiredSignatureError
 from passlib.context import CryptContext
 from fastapi import HTTPException, Request, status, Depends
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.user import User
+from app.models.blacklisted_token import BlacklistedToken
 from app.core.config import Configs
 from app.schemas.auth_schemas import Token
 
@@ -12,6 +16,21 @@ config = Configs()
 
 pwd_context = CryptContext(schemes=["argon2"], deprecated="auto")
 security = HTTPBearer()
+
+
+async def blacklist_token(jti: str, db: AsyncSession) -> None:
+    """Revoke a token by persisting its jti to the database."""
+    entry = BlacklistedToken(jti=jti)
+    db.add(entry)
+    await db.commit()
+
+
+async def is_token_blacklisted(jti: str, db: AsyncSession) -> bool:
+    """Return True if the given jti has been revoked (DB check)."""
+    result = await db.execute(
+        select(BlacklistedToken).where(BlacklistedToken.jti == jti)
+    )
+    return result.scalar_one_or_none() is not None
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
@@ -28,7 +47,7 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None):
         expire = datetime.utcnow() + expires_delta
     else:
         expire = datetime.utcnow() + timedelta(minutes=15)
-    to_encode.update({"exp": expire})
+    to_encode.update({"exp": expire, "jti": str(uuid.uuid4())})
     encoded_jwt = jwt.encode(to_encode, config.SECRET_KEY, algorithm=config.ALGORITHM)
     return encoded_jwt
 
