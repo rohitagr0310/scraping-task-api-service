@@ -1,0 +1,608 @@
+{% extends "admin_base.html" %} {% block title %}Products{% endblock %} {% block
+content %}
+<div x-data="adminProducts()" x-init="init()">
+  <!-- Page header -->
+  <div
+    class="bg-white border-b border-gray-200 px-8 py-5 flex items-center justify-between"
+  >
+    <div>
+      <h1 class="text-xl font-semibold text-gray-900">Products</h1>
+      <p class="text-sm text-gray-500 mt-0.5">
+        Manage product catalog and preferred scraping tools
+      </p>
+    </div>
+    <input
+      type="text"
+      x-model="search"
+      placeholder="Search by name…"
+      class="border border-gray-300 rounded-lg px-3 py-2 text-sm w-64 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+    />
+    <button
+      @click="openCreateModal()"
+      class="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+    >
+      Create Product
+    </button>
+  </div>
+
+  <div class="px-8 py-6">
+    <!-- Loading -->
+    <div x-show="loading" class="flex justify-center py-16">
+      <svg
+        class="animate-spin h-8 w-8 text-indigo-600"
+        fill="none"
+        viewBox="0 0 24 24"
+      >
+        <circle
+          class="opacity-25"
+          cx="12"
+          cy="12"
+          r="10"
+          stroke="currentColor"
+          stroke-width="4"
+        ></circle>
+        <path
+          class="opacity-75"
+          fill="currentColor"
+          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+        ></path>
+      </svg>
+    </div>
+
+    <!-- Alert -->
+    <div
+      x-show="alert.show"
+      class="mb-4 rounded-lg p-4"
+      :class="alert.type === 'success' ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'"
+    >
+      <p
+        class="text-sm"
+        :class="alert.type === 'success' ? 'text-green-700' : 'text-red-700'"
+        x-text="alert.msg"
+      ></p>
+    </div>
+
+    <div
+      x-show="!loading"
+      class="bg-white rounded-xl ring-1 ring-gray-200 shadow-sm"
+    >
+      <div
+        class="px-6 py-4 border-b border-gray-100 flex items-center justify-between"
+      >
+        <h2 class="text-sm font-semibold text-gray-900">All Products</h2>
+        <span
+          class="text-sm text-gray-400"
+          x-text="(search ? filtered.length + ' matched' : total + ' total') + ' products'"
+        ></span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-100 text-sm">
+          <thead class="bg-gray-50 text-xs text-gray-500 uppercase">
+            <tr>
+              <th class="px-6 py-3 text-left">URL</th>
+              <th class="px-6 py-3 text-left">Preferred Tool</th>
+              <th class="px-6 py-3 text-left">Name</th>
+              <th class="px-6 py-3 text-right">Price</th>
+              <th class="px-6 py-3 text-right">Rating</th>
+              <th class="px-6 py-3 text-right">Rating Count</th>
+              <th class="px-6 py-3 text-right">Review Count</th>
+              <th class="px-6 py-3 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-50">
+            <template x-for="p in filtered" :key="p.id">
+              <tr class="hover:bg-gray-50">
+                <td class="px-6 py-3 text-indigo-600 max-w-xs">
+                  <a
+                    :href="p.url"
+                    target="_blank"
+                    x-text="p.url"
+                    class="hover:underline truncate block max-w-xs"
+                  ></a>
+                </td>
+                <td class="px-6 py-3">
+                  <span
+                    x-show="p.preferred_description"
+                    class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700"
+                    x-text="p.preferred_description?.tool_used?.toLowerCase() ?? 'none'"
+                  ></span>
+                  <span
+                    x-show="!p.preferred_description"
+                    class="text-gray-400 text-xs"
+                    >None</span
+                  >
+                </td>
+                <td
+                  class="px-6 py-3 text-gray-700 max-w-xs truncate"
+                  x-text="p.preferred_description?.name ?? '—'"
+                ></td>
+                <td
+                  class="px-6 py-3 text-right text-gray-700"
+                  x-text="p.preferred_description?.price ? '₹' + Number(p.preferred_description.price).toFixed(2) : '—'"
+                ></td>
+                <td
+                  class="px-6 py-3 text-right text-gray-700"
+                  x-text="p.preferred_description?.rating ?? '—'"
+                ></td>
+                <td
+                  class="px-6 py-3 text-right text-gray-700"
+                  x-text="p.preferred_description?.rating_count ?? '—'"
+                ></td>
+                <td
+                  class="px-6 py-3 text-right text-gray-700"
+                  x-text="p.preferred_description?.review_count ?? '—'"
+                ></td>
+                <td class="px-6 py-3 text-right">
+                  <button
+                    @click="openChangePref(p)"
+                    class="text-indigo-600 hover:text-indigo-900 text-sm font-medium"
+                  >
+                    Change Preferred Tool
+                  </button>
+                </td>
+              </tr></template
+            >
+            <tr x-show="!loading && filtered.length === 0">
+              <td colspan="5" class="px-6 py-8 text-center text-gray-400">
+                No products found.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <!-- Pagination -->
+      <div
+        x-show="!loading"
+        class="px-6 py-4 border-t border-gray-100 flex items-center justify-between"
+      >
+        <span
+          class="text-sm text-gray-500"
+          x-text="`Page ${page} of ${totalPages} — ${total} total products`"
+        ></span>
+        <div class="flex items-center gap-2">
+          <select
+            x-model="pageSize"
+            @change="changePageSize($event.target.value)"
+            class="border border-gray-300 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          >
+            <option value="20">20 per page</option>
+            <option value="50">50 per page</option>
+            <option value="100">100 per page</option>
+          </select>
+          <button
+            @click.prevent="loadPage(page - 1)"
+            :disabled="page <= 1 || loading"
+            class="px-3 py-1.5 text-sm rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            &#8592; Prev
+          </button>
+          <button
+            @click.prevent="loadPage(page + 1)"
+            :disabled="page >= totalPages || loading"
+            class="px-3 py-1.5 text-sm rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            Next &#8594;
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Change Preference Modal -->
+  <div
+    x-show="modal.show"
+    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40"
+    x-cloak
+  >
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-6" @click.stop>
+      <h3 class="text-lg font-semibold text-gray-900 mb-1">
+        Change Preferred Tool
+      </h3>
+      <p class="text-sm text-gray-500 mb-4 truncate">
+        Product:
+        <span
+          class="font-medium text-gray-700"
+          x-text="modal.product?.url"
+        ></span>
+      </p>
+      <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1"
+          >New Preferred Tool</label
+        >
+        <select
+          x-model="modal.tool"
+          class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        >
+          <template x-for="tool in availableTools" :key="tool">
+            <option :value="tool" x-text="tool.toLowerCase()"></option>
+          </template>
+        </select>
+      </div>
+      <div
+        x-show="modal.error"
+        class="mt-3 text-sm text-red-600"
+        x-text="modal.error"
+      ></div>
+      <div class="flex justify-end gap-3 mt-6">
+        <button
+          @click="modal.show = false"
+          class="px-4 py-2 text-sm text-gray-600 hover:text-gray-900 font-medium"
+        >
+          Cancel
+        </button>
+        <button
+          @click="confirmChangePref()"
+          :disabled="modal.loading"
+          class="px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-lg hover:bg-indigo-500 disabled:opacity-50"
+        >
+          <span x-text="modal.loading ? 'Saving…' : 'Save'"></span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create Product Modal -->
+  <div
+    x-show="createModal.show"
+    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40"
+    x-cloak
+  >
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg p-6" @click.stop>
+      <h3 class="text-lg font-semibold text-gray-900 mb-4">
+        Create New Product
+      </h3>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1"
+            >URL *</label
+          >
+          <input
+            type="url"
+            x-model="createModal.form.url"
+            placeholder="https://example.com/product"
+            class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            required
+          />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1"
+            >Tool Used</label
+          >
+          <input
+            type="text"
+            value="manual"
+            class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm bg-gray-50 text-gray-500"
+            readonly
+          />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1"
+            >Name</label
+          >
+          <input
+            type="text"
+            x-model="createModal.form.name"
+            placeholder="Product name"
+            class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1"
+              >Price</label
+            >
+            <input
+              type="number"
+              step="0.01"
+              x-model="createModal.form.price"
+              placeholder="0.00"
+              class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1"
+              >Discount Percent</label
+            >
+            <input
+              type="number"
+              min="0"
+              max="100"
+              x-model="createModal.form.discount_percent"
+              placeholder="0"
+              class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1"
+              >Rating</label
+            >
+            <input
+              type="number"
+              step="0.1"
+              min="0"
+              max="5"
+              x-model="createModal.form.rating"
+              placeholder="0.0"
+              class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1"
+              >Rating Count</label
+            >
+            <input
+              type="number"
+              min="0"
+              x-model="createModal.form.rating_count"
+              placeholder="0"
+              class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1"
+              >Review Count</label
+            >
+            <input
+              type="number"
+              min="0"
+              x-model="createModal.form.review_count"
+              placeholder="0"
+              class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1"
+            >Image URL</label
+          >
+          <input
+            type="url"
+            x-model="createModal.form.image_url"
+            placeholder="https://example.com/image.jpg"
+            class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1"
+            >Highlights (JSON)</label
+          >
+          <textarea
+            x-model="createModal.form.highlights"
+            placeholder='{"key": "value"}'
+            rows="3"
+            class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono"
+          ></textarea>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1"
+            >Description</label
+          >
+          <textarea
+            x-model="createModal.form.description"
+            placeholder="Product description"
+            rows="3"
+            class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          ></textarea>
+        </div>
+      </div>
+      <div
+        x-show="createModal.error"
+        class="mt-4 text-sm text-red-600"
+        x-text="createModal.error"
+      ></div>
+      <div class="flex justify-end gap-3 mt-6">
+        <button
+          @click="closeCreateModal()"
+          class="px-4 py-2 text-sm text-gray-600 hover:text-gray-900 font-medium"
+        >
+          Cancel
+        </button>
+        <button
+          @click="createProduct()"
+          :disabled="createModal.loading || !createModal.form.url.trim()"
+          class="px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-lg hover:bg-indigo-500 disabled:opacity-50"
+        >
+          <span
+            x-text="createModal.loading ? 'Creating…' : 'Create Product'"
+          ></span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %} {% block scripts %}
+<script>
+  function adminProducts() {
+    return {
+      loading: true,
+      products: [],
+      search: "",
+      page: 1,
+      totalPages: 1,
+      total: 0,
+      pageSize: 20,
+      alert: { show: false, type: "success", msg: "" },
+      modal: {
+        show: false,
+        product: null,
+        tool: "",
+        loading: false,
+        error: "",
+      },
+      createModal: {
+        show: false,
+        form: {
+          url: "",
+          tool_used: "MANUAL",
+          name: "",
+          price: "",
+          discount_percent: "",
+          rating: "",
+          rating_count: "",
+          review_count: "",
+          image_url: "",
+          highlights: "{}",
+          description: "",
+        },
+        loading: false,
+        error: "",
+      },
+      availableTools: [
+        "BEAUTIFULSOUP",
+        "SCRAPY",
+        "PLAYWRIGHT",
+        "SELENIUM",
+        "MANUAL",
+      ],
+
+      get filtered() {
+        if (!this.search) return this.products;
+        const q = this.search.toLowerCase();
+        return this.products.filter((p) =>
+          p.preferred_description?.name?.toLowerCase().includes(q),
+        );
+      },
+
+      async init() {
+        await this.loadPage(1);
+      },
+
+      async loadPage(n) {
+        this.loading = true;
+        const res = await apiFetch(
+          API +
+            "/admin/products?page_number=" +
+            n +
+            "&page_size=" +
+            this.pageSize,
+        );
+        const raw = Array.isArray(res.data)
+          ? res.data
+          : res.data?.products || res.data?.items || [];
+        this.products = raw.map((p) => ({
+          ...p,
+          preferred_description:
+            (p.product_descriptions || []).find((d) => d.is_preferred) || null,
+        }));
+        this.page = res.metadata?.page_number ?? n;
+        this.totalPages = res.metadata?.total_pages ?? 1;
+        this.total = res.metadata?.total ?? raw.length;
+        this.loading = false;
+      },
+
+      showAlert(type, msg) {
+        this.alert = { show: true, type, msg };
+        setTimeout(() => (this.alert.show = false), 4000);
+      },
+
+      openChangePref(product) {
+        this.modal = {
+          show: true,
+          product,
+          tool: product.preferred_description?.tool_used || "BEAUTIFULSOUP",
+          loading: false,
+          error: "",
+        };
+      },
+
+      async confirmChangePref() {
+        this.modal.loading = true;
+        this.modal.error = "";
+        try {
+          await apiFetch(API + "/admin/products/change-preference", {
+            method: "POST",
+            body: JSON.stringify({
+              product_id: this.modal.product.id,
+              tool_used: this.modal.tool,
+            }),
+          });
+          this.modal.show = false;
+          await this.loadPage(this.page);
+          this.showAlert("success", "Preferred tool updated");
+        } catch (e) {
+          this.modal.error = "Failed to update: " + e.message;
+        } finally {
+          this.modal.loading = false;
+        }
+      },
+
+      openCreateModal() {
+        this.createModal = {
+          show: true,
+          form: {
+            url: "",
+            tool_used: "MANUAL",
+            name: "",
+            price: "",
+            discount_percent: "",
+            rating: "",
+            rating_count: "",
+            review_count: "",
+            image_url: "",
+            highlights: "{}",
+            description: "",
+          },
+          loading: false,
+          error: "",
+        };
+      },
+
+      closeCreateModal() {
+        this.createModal.show = false;
+      },
+
+      async createProduct() {
+        this.createModal.loading = true;
+        this.createModal.error = "";
+        try {
+          const formData = { ...this.createModal.form };
+          // Convert empty strings to null
+          Object.keys(formData).forEach((key) => {
+            if (formData[key] === "") formData[key] = null;
+          });
+          // Parse numeric fields
+          if (formData.price) formData.price = parseFloat(formData.price);
+          if (formData.discount_percent)
+            formData.discount_percent = parseInt(formData.discount_percent);
+          if (formData.rating) formData.rating = parseFloat(formData.rating);
+          if (formData.rating_count)
+            formData.rating_count = parseInt(formData.rating_count);
+          if (formData.review_count)
+            formData.review_count = parseInt(formData.review_count);
+          // Parse highlights JSON
+          if (formData.highlights) {
+            try {
+              formData.highlights = JSON.parse(formData.highlights);
+            } catch (e) {
+              throw new Error("Invalid JSON in highlights field");
+            }
+          }
+
+          const res = await apiFetch(API + "/admin/products", {
+            method: "POST",
+            body: JSON.stringify(formData),
+          });
+          if (res.data) {
+            await this.loadPage(this.page);
+            this.closeCreateModal();
+            this.showAlert("success", "Product created successfully");
+          } else {
+            this.createModal.error = res.message || "Failed to create product";
+          }
+        } catch (e) {
+          this.createModal.error = e.message;
+        } finally {
+          this.createModal.loading = false;
+        }
+      },
+
+      changePageSize(value) {
+        this.pageSize = parseInt(value);
+        this.loadPage(1);
+      },
+    };
+  }
+</script>
+{% endblock %}

@@ -91,7 +91,6 @@ Once the application is running, access the interactive API documentation:
 
 ### Health Endpoints
 
-- `GET /` - Welcome message with service information
 - `GET /health` - API service health status
 - `GET /database-health` - Database connectivity check
 
@@ -99,25 +98,67 @@ Once the application is running, access the interactive API documentation:
 
 ```
 scraping-task-api-service/
+├── alembic.ini                # Alembic configuration
+├── pyproject.toml             # Project dependencies and configuration
+├── pytest.ini                 # Pytest configuration
+├── README.md                  # This file
+├── seed_admin.py              # Script to seed admin user
 ├── app/
-│   ├── main.py                 # FastAPI application entry point
+│   ├── __init__.py
+│   ├── main.py                # FastAPI application entry point
+│   ├── api/
+│   │   └── v1/                # API version 1 endpoints
 │   ├── core/
 │   │   ├── config.py          # Application configuration
+│   │   ├── constants.py       # Application constants
+│   │   ├── exceptions.py      # Custom exceptions
+│   │   └── responses.py       # Response utilities
+│   ├── database/
 │   │   └── database.py        # Database connection and session management
-│   ├── api/
-│   │   └── v1/
-│   │       └── endpoints/     # API endpoint definitions
+│   ├── middlewares/
+│   │   ├── __init__.py
+│   │   └── auth.py            # Authentication middleware
 │   ├── models/                # SQLAlchemy database models
+│   │   ├── __init__.py
+│   │   ├── activity_log.py
+│   │   ├── change_preference_log.py
+│   │   ├── enums.py
+│   │   ├── product_descriptions.py
+│   │   ├── products.py
+│   │   ├── scraper_runs_metadata.py
+│   │   └── user.py
 │   ├── schemas/               # Pydantic request/response schemas
+│   │   ├── activity_log_schemas.py
+│   │   ├── auth_schemas.py
+│   │   ├── base_schemas.py
+│   │   ├── change_preference_log_schemas.py
+│   │   ├── product_schemas.py
+│   │   ├── scraper_runs_metadata_schemas.py
+│   │   └── user_schemas.py
 │   ├── services/              # Business logic services
-│   └── middlewares/           # Custom middleware
+│   │   ├── activity_log_service.py
+│   │   ├── auth_service.py
+│   │   ├── change_preference_log_service.py
+│   │   ├── product_service.py
+│   │   ├── scraper_runs_metadata_service.py
+│   │   └── user_service.py
+│   └── utils/                 # Utility functions
+│       ├── auth.py
+│       └── error_formatter.py
 ├── migrations/                # Database migration files
+│   ├── env.py
+│   ├── README
+│   ├── script.py.mako
+│   └── versions/
 ├── tests/                     # Test suite
-├── .env                       # Environment variables (gitignored)
-├── .env.example               # Environment template
-├── pyproject.toml             # Project dependencies and configuration
-├── alembic.ini               # Alembic configuration
-└── README.md                 # This file
+│   ├── conftest.py
+│   ├── test_activity_logs.py
+│   ├── test_auth.py
+│   ├── test_change_preference_logs.py
+│   ├── test_products.py
+│   ├── test_scraper_runs.py
+│   └── test_users.py
+└── .env                       # Environment variables (gitignored)
 ```
 
 ### Database Migrations
@@ -146,11 +187,3 @@ This creates:
 - **Username**: `admin`
 - **Password**: `admin123`
 - **Role**: `admin`
-
-#### Custom Credentials
-
-To create an admin with custom credentials:
-
-```bash
-python seed_admin.py --username myadmin --password SecurePass123!
-```

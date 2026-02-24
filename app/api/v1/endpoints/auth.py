@@ -6,7 +6,8 @@ from app.services.auth_service import AuthService
 from app.schemas.auth_schemas import LoginRequest, RefreshTokenRequest
 from app.schemas.base_schemas import BaseResponse
 from app.core.responses import PUBLIC_RESPONSES, COMMON_RESPONSES
-from app.utils.auth import get_current_user
+from app.utils.auth import get_current_user, decode_access_token, blacklist_token
+from sqlalchemy.ext.asyncio import AsyncSession
 from app.schemas.user_schemas import UserResponse
 from app.models.user import User
 
@@ -48,6 +49,28 @@ async def get_current_user_info(
         message="Current user retrieved successfully",
         data={"user": UserResponse.model_validate(user).model_dump()},
     )
+
+
+@router.post(
+    path="/logout",
+    response_model=BaseResponse,
+    summary="Logout",
+    description="Revoke the current access token, ending the session.",
+    responses=COMMON_RESPONSES,
+)
+async def logout(
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db_session),
+) -> BaseResponse:
+    auth_header = request.headers.get("Authorization", "")
+    if auth_header.startswith("Bearer "):
+        token = auth_header.split(" ")[1]
+        payload = decode_access_token(token)
+        jti = payload.get("jti")
+        if jti:
+            await blacklist_token(jti, str(current_user.id), db)
+    return BaseResponse(message="Logout successful", data=None)
 
 
 @router.post(

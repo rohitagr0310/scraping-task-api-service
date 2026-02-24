@@ -15,4 +15,11 @@ class MiddlewareConstants:
         "/docs",
         "/openapi.json",
         "/redoc",
+        "/favicon.ico",
+    ]
+    # Requests whose path starts with any of these prefixes bypass auth.
+    # UI pages serve HTML shells; auth is handled client-side via localStorage JWT.
+    PUBLIC_PREFIXES: list = [
+        "/ui",
+        "/static",
     ]

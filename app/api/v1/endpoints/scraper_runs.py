@@ -13,6 +13,29 @@ router = APIRouter()
 
 
 @router.get(
+    path="/{run_id}",
+    response_model=BaseResponse,
+    summary="Get Scraper Run Metadata",
+    description="Retrieve metadata for a specific scraper run - Admin only",
+    responses=ADMIN_RESPONSES,
+)
+async def read_scraper_run_metadata(
+    run_id: str,
+    db: AsyncSession = Depends(get_db_session),
+    current_user: UserResponse = Depends(get_current_admin_user),
+) -> BaseResponse:
+    """Get metadata for a specific scraper run - Admin only"""
+    service = ScraperRunsMetadataService(db)
+    run_metadata: ScraperRunsMetadataResponse = await service.get_scraper_run_metadata(
+        run_id
+    )
+    return BaseResponse(
+        message="Scraper run metadata retrieved successfully",
+        data=run_metadata.model_dump(),
+    )
+
+
+@router.get(
     path="/",
     response_model=BaseResponse,
     summary="Get Scraper Runs",

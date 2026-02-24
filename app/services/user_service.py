@@ -99,7 +99,7 @@ class UserService:
         if not user:
             raise HTTPException(status_code=404, detail="User not found")
 
-        update_data: Dict[str, Any] = user_data.Dict(exclude_unset=True)
+        update_data: Dict[str, Any] = user_data.model_dump(exclude_unset=True)
         if "password" in update_data:
             update_data["password_hash"] = get_password_hash(
                 update_data.pop("password")
