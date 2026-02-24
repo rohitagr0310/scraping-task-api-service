@@ -25,10 +25,5 @@ class MiddlewareConstants:
     ]
 
 
-class RoleConstants:
-    ADMIN: str = "admin"
-    USER: str = "user"
-
-
 class EmbeddingConstants:
     BATCH_SIZE: int = 50
