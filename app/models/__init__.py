@@ -2,9 +2,17 @@
 SQLAlchemy models for the scraping task API service.
 """
 
-from .enums import run_type_enum, activity_type_enum, scraping_tool_enum, user_role_enum
+from .enums import (
+    run_type_enum,
+    activity_type_enum,
+    scraping_tool_enum,
+    user_role_enum,
+    embedding_status_enum,
+)
 from .products import Products
 from .product_descriptions import ProductDescriptions
+from .product_embeddings import ProductEmbeddings
+from .embedding_model import EmbeddingModels
 from .activity_log import ActivityLog
 from .blacklisted_token import BlacklistedToken
 from .change_preference_log import ChangePreferenceLog
@@ -16,9 +24,12 @@ __all__: list[str] = [
     "activity_type_enum",
     "scraping_tool_enum",
     "user_role_enum",
+    "embedding_status_enum",
     "ScraperRunsMetadata",
     "Products",
     "ProductDescriptions",
+    "ProductEmbeddings",
+    "EmbeddingModels",
     "ActivityLog",
     "BlacklistedToken",
     "ChangePreferenceLog",
