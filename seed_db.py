@@ -7,13 +7,9 @@ import asyncio
 import os
 from app.database.database import session_factory
 from app.models.user import User
+from app.models.embedding_model import EmbeddingModels
 from app.utils.auth import get_password_hash
 from sqlalchemy import select
-
-
-def seed_admin():
-    """Create an admin user if one doesn't exist."""
-    asyncio.run(_seed_admin())
 
 
 async def _seed_admin():
@@ -46,5 +42,40 @@ async def _seed_admin():
         print(f"Password: {admin_password}")
 
 
+async def _seed_embedding_model():
+    """Seed an initial embedding model."""
+    async with session_factory() as session:
+        # Check if the default embedding model already exists
+        result = await session.execute(
+            select(EmbeddingModels).where(
+                EmbeddingModels.embedding_model_name
+                == "sentence-transformers/all-MiniLM-L6-v2",
+                EmbeddingModels.deleted_at.is_(None),
+            )
+        )
+        existing_model = result.scalar_one_or_none()
+
+        if existing_model:
+            print("Default embedding model already exists.")
+            return
+
+        # Create the default embedding model
+        model = EmbeddingModels(
+            embedding_model_name="sentence-transformers/all-MiniLM-L6-v2",
+            embedding_dimensions=384,
+        )
+
+        session.add(model)
+        await session.commit()
+        await session.refresh(model)
+
+        print("Default embedding model seeded successfully!")
+
+
 if __name__ == "__main__":
-    seed_admin()
+
+    async def _main():
+        await _seed_admin()
+        await _seed_embedding_model()
+
+    asyncio.run(_main())
