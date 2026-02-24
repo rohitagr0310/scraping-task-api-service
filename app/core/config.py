@@ -23,6 +23,14 @@ class Configs(BaseSettings):
     # database
     DATABASE_URI: str = os.getenv(key="DATABASE_URI")
 
+    # celery
+    CELERY_BROKER_URL: str = os.getenv(
+        key="CELERY_BROKER_URL", default="redis://localhost:6379/0"
+    )
+    CELERY_RESULT_BACKEND: str = os.getenv(
+        key="CELERY_RESULT_BACKEND", default="redis://localhost:6379/0"
+    )
+
     # roles
     ADMIN_ROLE: str = "admin"
     USER_ROLE: str = "user"
