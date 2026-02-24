@@ -1,9 +1,9 @@
 [project]
 name = "scraping-task-api-service"
 version = "0.1.0"
-description = "Add your description here"
+description = "A FastAPI service for managing web scraping tasks and generating product embeddings."
 readme = "README.md"
-requires-python = ">=3.13.9"
+requires-python = ">=3.11.14"
 dependencies = [
     "alembic>=1.18.3",
     "argon2-cffi>=25.1.0",
@@ -20,4 +20,10 @@ dependencies = [
     "pytest-cov>=7.0.0",
     "python-jose[cryptography]>=3.5.0",
     "sqlalchemy[asyncio]>=2.0.46",
+    "sentence-transformers>=2.7.0,<3.0.0",
+    "numpy<2",
+    "pandas",
+    "scikit-learn",
+    "celery[redis]>=5.6.2",  
+    "flower",                
 ]
