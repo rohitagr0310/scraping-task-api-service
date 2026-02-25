@@ -2,6 +2,7 @@
 Celery tasks for the scraping task API service.
 """
 
+import json
 import logging
 from datetime import datetime
 from sqlalchemy import select, update
@@ -13,6 +14,7 @@ from app.models.embedding_model import EmbeddingModels
 from app.models.embedding_runs_metadata import EmbeddingRunsMetadata
 from sentence_transformers import SentenceTransformer
 from app.core.constants import EmbeddingConstants
+import pandas as pd
 
 logger = logging.getLogger(__name__)
 
@@ -27,6 +29,94 @@ def get_embedding_model(model_name: str) -> SentenceTransformer:
         _embedding_models[model_name] = SentenceTransformer(model_name)
         logger.info(f"Model {model_name} loaded successfully")
     return _embedding_models[model_name]
+
+
+def _parse_highlights(raw) -> dict:
+    """Safely parse the highlights JSON column into a dict."""
+    if pd.isna(raw) or raw == "":
+        return {}
+    try:
+        return json.loads(str(raw))
+    except (json.JSONDecodeError, TypeError):
+        return {}
+
+
+def build_rich_text(row: pd.Series) -> str:
+    """
+    Converts one product row into a clean, semantically rich text for embedding.
+    """
+    hl = _parse_highlights(row.get("highlights"))
+    parts = []
+
+    # 1. Product name
+    name = str(row.get("name", "")).strip()
+    if name:
+        parts.append(f"Product: {name}")
+
+    # 2. Brand + product type (pull from highlights before iterating specs)
+    brand = hl.get("Brand", "")
+    if brand and str(brand).strip().upper() not in EmbeddingConstants.SKIP_VALUES:
+        parts.append(f"Brand: {brand}")
+
+    ptype = hl.get("Type", "")
+    if ptype and str(ptype).strip().upper() not in EmbeddingConstants.SKIP_VALUES:
+        parts.append(f"Category: {ptype}")
+
+    # 3. Price (natural language)
+    price = row.get("price")
+    if pd.notna(price) and price:
+        parts.append(f"Price: {int(price)} rupees")
+
+    # 4. Discount with human label so the model grasps value
+    disc = row.get("discount_percent")
+    if pd.notna(disc) and disc:
+        disc = int(disc)
+        if disc >= 70:
+            label = "very high discount"
+        elif disc >= 50:
+            label = "heavy discount"
+        elif disc >= 30:
+            label = "good discount"
+        else:
+            label = "discount"
+        original = (
+            round(price / (1 - disc / 100)) if pd.notna(price) and disc < 100 else None
+        )
+        disc_str = f"Discount: {disc}% off ({label})"
+        if original:
+            disc_str += f", original price {int(original)} rupees"
+        parts.append(disc_str)
+
+    # 5. Social proof
+    rating = row.get("rating")
+    rating_count = row.get("rating_count")
+    review_count = row.get("review_count")
+    if pd.notna(rating) and rating:
+        social = f"Rating: {rating} out of 5"
+        if pd.notna(rating_count) and rating_count:
+            social += f" by {int(rating_count)} customers"
+        if pd.notna(review_count) and review_count:
+            social += f" with {int(review_count)} reviews"
+        parts.append(social)
+
+    # 6. Spec fields (skip Brand/Type already added above)
+    spec_parts = []
+    for field in EmbeddingConstants.HIGHLIGHT_FIELDS:
+        if field in ("Brand", "Type"):
+            continue
+        val = hl.get(field, "")
+        if val and str(val).strip().upper() not in EmbeddingConstants.SKIP_VALUES:
+            spec_parts.append(f"{field}: {val}")
+
+    # 7. In-the-box contents
+    in_box = hl.get("In the Box Contents", "")
+    if in_box and str(in_box).strip().upper() not in EmbeddingConstants.SKIP_VALUES:
+        spec_parts.append(f"In box: {in_box}")
+
+    if spec_parts:
+        parts.append("Specifications: " + " | ".join(spec_parts))
+
+    return "\n".join(parts)
 
 
 @shared_task(name="app.tasks.generate_product_embeddings")
@@ -60,7 +150,6 @@ def generate_product_embeddings():
 
                 # Record a single embedding run
                 run = EmbeddingRunsMetadata(
-                    run_name=f"embedding_run_{datetime.utcnow().isoformat()}",
                     started_at=datetime.utcnow(),
                     total_attempted=0,
                     total_succeeded=0,
@@ -98,18 +187,16 @@ def generate_product_embeddings():
                     for desc in descriptions_batch:
                         try:
                             # Build text for embedding
-                            text_parts = []
-                            if desc.name:
-                                text_parts.append(f"Product: {desc.name}")
-                            if desc.description:
-                                text_parts.append(f"Description: {desc.description}")
-                            if desc.highlights:
-                                highlights_text = " ".join(
-                                    [f"{k}: {v}" for k, v in desc.highlights.items()]
-                                )
-                                text_parts.append(f"Highlights: {highlights_text}")
-
-                            full_text = " ".join(text_parts)
+                            row_dict = {
+                                "name": desc.name,
+                                "price": desc.price,
+                                "discount_percent": desc.discount_percent,
+                                "rating": desc.rating,
+                                "rating_count": desc.rating_count,
+                                "review_count": desc.review_count,
+                                "highlights": desc.highlights,
+                            }
+                            full_text = build_rich_text(pd.Series(row_dict))
                             if not full_text.strip():
                                 batch_failed += 1
                                 await db.execute(

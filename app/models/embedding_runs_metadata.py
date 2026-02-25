@@ -17,7 +17,6 @@ class EmbeddingRunsMetadata(Base):
     id: MappedColumn[Uuid] = mapped_column(
         Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    run_name: MappedColumn[Any] = mapped_column("run_name", nullable=True)
     started_at: MappedColumn[Any] = mapped_column(DateTime, nullable=False)
     completed_at: MappedColumn[Any] = mapped_column(DateTime, nullable=True)
     total_attempted: MappedColumn[Any] = mapped_column(

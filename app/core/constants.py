@@ -27,3 +27,19 @@ class MiddlewareConstants:
 
 class EmbeddingConstants:
     BATCH_SIZE: int = 50
+
+    HIGHLIGHT_FIELDS = [
+        "Type",
+        "Brand",
+        "Color",
+        "Warranty",
+        "Cable Type",
+        "Output Ampere",
+        "Cable Length (m)",
+        "Compatible model",
+        "Detachable Cable",
+        "Connectors",
+        "Material",
+    ]
+
+    SKIP_VALUES = {"", "NA", "N/A", "NONE", "NULL", "NAN"}
