@@ -13,5 +13,5 @@ scraping_tool_enum = ENUM(
 )
 user_role_enum = ENUM("admin", "user", name="user_role")
 embedding_status_enum = ENUM(
-    "pending", "completed", "failed", name="embedding_status"
+    "pending", "processing", "completed", "failed", name="embedding_status"
 )
