@@ -43,3 +43,8 @@ class EmbeddingConstants:
     ]
 
     SKIP_VALUES = {"", "NA", "N/A", "NONE", "NULL", "NAN"}
+
+    EMBEDDING_STATUS_PENDING = "pending"
+    EMBEDDING_STATUS_PROCESSING = "processing"
+    EMBEDDING_STATUS_COMPLETED = "completed"
+    EMBEDDING_STATUS_FAILED = "failed"
