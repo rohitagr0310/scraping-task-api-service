@@ -18,6 +18,7 @@ from .blacklisted_token import BlacklistedToken
 from .change_preference_log import ChangePreferenceLog
 from .scraper_runs_metadata import ScraperRunsMetadata
 from .user import User
+from .embedding_runs_metadata import EmbeddingRunsMetadata
 
 __all__: list[str] = [
     "run_type_enum",
@@ -26,6 +27,7 @@ __all__: list[str] = [
     "user_role_enum",
     "embedding_status_enum",
     "ScraperRunsMetadata",
+    "EmbeddingRunsMetadata",
     "Products",
     "ProductDescriptions",
     "ProductEmbeddings",
