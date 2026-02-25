@@ -14,8 +14,8 @@ services:
       context: .
       dockerfile: Dockerfile
     environment:
-      - DATABASE_URI=postgresql+asyncpg://scraping_user:scraping_pass@host.docker.internal:5432/scraping_tasks_db
-      - SECRET_KEY=your-super-secret-key-change-in-production
+      - DATABASE_URI=${DATABASE_URI}
+      - SECRET_KEY=${SECRET_KEY}
       - CELERY_BROKER_URL=redis://redis:6379/0
       - CELERY_RESULT_BACKEND=redis://redis:6379/0
     ports:
@@ -31,7 +31,7 @@ services:
     env_file:
       - .env
     environment:
-      - DATABASE_URI=postgresql+asyncpg://scraping_user:scraping_pass@host.docker.internal:5432/scraping_tasks_db
+      - DATABASE_URI=${DATABASE_URI}
       - CELERY_BROKER_URL=redis://redis:6379/0
       - CELERY_RESULT_BACKEND=redis://redis:6379/0
     depends_on:
@@ -45,7 +45,7 @@ services:
     env_file:
       - .env
     environment:
-      - DATABASE_URI=postgresql+asyncpg://scraping_user:scraping_pass@host.docker.internal:5432/scraping_tasks_db
+      - DATABASE_URI=${DATABASE_URI}
       - CELERY_BROKER_URL=redis://redis:6379/0
       - CELERY_RESULT_BACKEND=redis://redis:6379/0
     depends_on:
@@ -61,7 +61,7 @@ services:
     env_file:
       - .env
     environment:
-      - DATABASE_URI=postgresql+asyncpg://scraping_user:scraping_pass@host.docker.internal:5432/scraping_tasks_db
+      - DATABASE_URI=${DATABASE_URI}
       - CELERY_BROKER_URL=redis://redis:6379/0
       - CELERY_RESULT_BACKEND=redis://redis:6379/0
     depends_on:
