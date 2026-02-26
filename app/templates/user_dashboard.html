@@ -162,7 +162,9 @@
             <div x-show="!loading">
               <!-- Table header row -->
               <div class="flex items-center justify-between mb-4">
-                <h1 class="text-lg font-semibold text-gray-900">All Products</h1>
+                <h1 class="text-lg font-semibold text-gray-900">
+                  All Products
+                </h1>
                 <span
                   class="text-sm text-gray-400"
                   x-text="(search ? filtered.length + ' matched' : total + ' total') + ' products'"
@@ -195,16 +197,25 @@
                           <span x-text="p.name || '—'"></span>
                         </td>
                         <td class="px-6 py-4 text-gray-700 max-w-xs truncate">
-                          <a :href="p.url" target="_blank" class="text-indigo-600 hover:underline" x-text="p.url || '—'"></a>
+                          <a
+                            :href="p.url"
+                            target="_blank"
+                            class="text-indigo-600 hover:underline"
+                            x-text="p.url || '—'"
+                          ></a>
                         </td>
                         <td class="px-6 py-4 text-gray-700">
                           <span x-text="p.price ? '$' + p.price : '—'"></span>
                         </td>
                         <td class="px-6 py-4 text-gray-700">
-                          <span x-text="p.discount_percent ? p.discount_percent + '%' : '—'"></span>
+                          <span
+                            x-text="p.discount_percent ? p.discount_percent + '%' : '—'"
+                          ></span>
                         </td>
                         <td class="px-6 py-4 text-gray-700">
-                          <span x-text="p.rating ? p.rating + '/5' : '—'"></span>
+                          <span
+                            x-text="p.rating ? p.rating + '/5' : '—'"
+                          ></span>
                         </td>
                         <td class="px-6 py-4 text-gray-700">
                           <span x-text="p.rating_count || '—'"></span>
@@ -218,7 +229,10 @@
                       </tr>
                     </template>
                     <tr x-show="filtered.length === 0">
-                      <td colspan="8" class="px-6 py-10 text-center text-gray-400">
+                      <td
+                        colspan="8"
+                        class="px-6 py-10 text-center text-gray-400"
+                      >
                         No products found.
                       </td>
                     </tr>
@@ -298,8 +312,6 @@
         localStorage.clear();
         window.location.href = "/ui/login";
       }
-
-
     </script>
 
     <script>
