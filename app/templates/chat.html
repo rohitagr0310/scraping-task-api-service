@@ -1,0 +1,1172 @@
+{% extends "admin_base.html" %} {% block title %}Product Search Chat{% endblock
+%} {% block content %}
+
+<style>
+  @import url("https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap");
+
+  :root {
+    --bg: #0d0f14;
+    --surface: #13161d;
+    --surface-2: #1a1e28;
+    --surface-3: #222636;
+    --border: rgba(255, 255, 255, 0.07);
+    --border-glow: rgba(99, 179, 237, 0.25);
+    --accent: #63b3ed;
+    --accent-2: #9f7aea;
+    --accent-hot: #fc8181;
+    --accent-warm: #f6ad55;
+    --accent-ok: #68d391;
+    --text-1: #f0f4ff;
+    --text-2: #a0aec0;
+    --text-3: #4a5568;
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* Override parent layout so we fill the content area */
+  body,
+  html {
+    height: 100%;
+  }
+
+  #chat-root {
+    font-family: "DM Sans", sans-serif;
+    background: var(--bg);
+    color: var(--text-1);
+    display: grid;
+    grid-template-rows: 56px 1fr 80px;
+    height: calc(100vh - 0px); /* fills whatever parent gives */
+    min-height: 500px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Ambient glow background */
+  #chat-root::before {
+    content: "";
+    position: absolute;
+    top: -120px;
+    left: -80px;
+    width: 600px;
+    height: 600px;
+    background: radial-gradient(
+      circle,
+      rgba(99, 179, 237, 0.06) 0%,
+      transparent 70%
+    );
+    pointer-events: none;
+    z-index: 0;
+  }
+  #chat-root::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    right: -100px;
+    width: 500px;
+    height: 400px;
+    background: radial-gradient(
+      circle,
+      rgba(159, 122, 234, 0.05) 0%,
+      transparent 70%
+    );
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── TOP BAR ── */
+  #chat-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 24px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    position: relative;
+    z-index: 10;
+  }
+  #chat-header .logo-mark {
+    width: 28px;
+    height: 28px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+  }
+  #chat-header .title {
+    font-family: "Syne", sans-serif;
+    font-weight: 700;
+    font-size: 15px;
+    color: var(--text-1);
+    letter-spacing: -0.3px;
+  }
+  #chat-header .subtitle {
+    font-size: 12px;
+    color: var(--text-3);
+    margin-left: auto;
+  }
+  #status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--text-3);
+    transition: background 0.3s;
+    flex-shrink: 0;
+  }
+  #status-dot.connected {
+    background: var(--accent-ok);
+    box-shadow: 0 0 6px var(--accent-ok);
+  }
+  #status-dot.error {
+    background: var(--accent-hot);
+  }
+
+  /* ── MESSAGES AREA ── */
+  #chat-messages {
+    overflow-y: auto;
+    padding: 24px 24px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    position: relative;
+    z-index: 1;
+    scroll-behavior: smooth;
+  }
+  #chat-messages::-webkit-scrollbar {
+    width: 4px;
+  }
+  #chat-messages::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  #chat-messages::-webkit-scrollbar-thumb {
+    background: var(--surface-3);
+    border-radius: 4px;
+  }
+
+  /* Empty state */
+  #empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    flex: 1;
+    color: var(--text-3);
+    padding: 40px 20px;
+    text-align: center;
+  }
+  #empty-state .big-icon {
+    font-size: 48px;
+    opacity: 0.5;
+  }
+  #empty-state h2 {
+    font-family: "Syne", sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text-2);
+    letter-spacing: -0.5px;
+  }
+  #empty-state p {
+    font-size: 14px;
+    line-height: 1.6;
+    max-width: 360px;
+  }
+  #empty-state .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    margin-top: 4px;
+  }
+  #empty-state .chip {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text-2);
+    font-size: 12px;
+    padding: 6px 12px;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  #empty-state .chip:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(99, 179, 237, 0.08);
+  }
+
+  /* ── MESSAGE BUBBLES ── */
+  .msg-row {
+    display: flex;
+    gap: 10px;
+    animation: fadeUp 0.25s ease forwards;
+  }
+  .msg-row.from-me {
+    flex-direction: row-reverse;
+  }
+
+  @keyframes fadeUp {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .avatar {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    margin-top: 2px;
+  }
+  .avatar.bot {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: white;
+  }
+  .avatar.user {
+    background: var(--surface-3);
+    color: var(--text-2);
+    border: 1px solid var(--border);
+  }
+
+  .bubble {
+    max-width: min(680px, 85%);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .bubble-text {
+    padding: 10px 14px;
+    border-radius: var(--radius);
+    font-size: 14px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .from-me .bubble-text {
+    background: var(--accent);
+    color: #0d1117;
+    font-weight: 500;
+    border-bottom-right-radius: 4px;
+  }
+  .from-bot .bubble-text {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text-1);
+    border-bottom-left-radius: 4px;
+  }
+
+  .bubble-time {
+    font-size: 10px;
+    color: var(--text-3);
+    padding: 0 4px;
+  }
+  .from-me .bubble-time {
+    text-align: right;
+  }
+
+  /* ── PRODUCT CARDS GRID ── */
+  .results-block {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: min(800px, 90%);
+  }
+
+  .results-header {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .results-header .q-label {
+    font-family: "Syne", sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-2);
+  }
+  .results-header .count-badge {
+    background: var(--surface-3);
+    border: 1px solid var(--border);
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 20px;
+  }
+  .filter-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+  }
+  .filter-tag {
+    background: rgba(99, 179, 237, 0.1);
+    border: 1px solid rgba(99, 179, 237, 0.2);
+    color: var(--accent);
+    font-size: 11px;
+    padding: 3px 9px;
+    border-radius: 20px;
+  }
+
+  .products-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* ── PRODUCT CARD ── */
+  .product-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    display: grid;
+    grid-template-columns: 88px 1fr;
+    gap: 0;
+    overflow: hidden;
+    transition:
+      border-color 0.2s,
+      transform 0.2s,
+      box-shadow 0.2s;
+    cursor: pointer;
+    text-decoration: none;
+    color: inherit;
+  }
+  .product-card:hover {
+    border-color: var(--border-glow);
+    transform: translateY(-1px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  }
+
+  .card-img-wrap {
+    width: 88px;
+    background: var(--surface-2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .card-img-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.3s;
+  }
+  .product-card:hover .card-img-wrap img {
+    transform: scale(1.05);
+  }
+  .card-img-placeholder {
+    font-size: 28px;
+    opacity: 0.3;
+  }
+
+  .card-body {
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+  }
+
+  .card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .card-name {
+    font-family: "Syne", sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-1);
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .relevance-pill {
+    flex-shrink: 0;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 20px;
+    white-space: nowrap;
+    letter-spacing: 0.3px;
+  }
+  .rel-excellent {
+    background: rgba(104, 211, 145, 0.15);
+    color: #68d391;
+    border: 1px solid rgba(104, 211, 145, 0.25);
+  }
+  .rel-good {
+    background: rgba(246, 173, 85, 0.15);
+    color: #f6ad55;
+    border: 1px solid rgba(246, 173, 85, 0.25);
+  }
+  .rel-moderate {
+    background: rgba(252, 129, 129, 0.12);
+    color: #fc8181;
+    border: 1px solid rgba(252, 129, 129, 0.2);
+  }
+  .rel-weak {
+    background: rgba(160, 174, 192, 0.1);
+    color: #718096;
+    border: 1px solid rgba(160, 174, 192, 0.15);
+  }
+
+  .card-pricing {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .price-main {
+    font-family: "Syne", sans-serif;
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--text-1);
+  }
+  .price-original {
+    font-size: 12px;
+    color: var(--text-3);
+    text-decoration: line-through;
+  }
+  .discount-badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 6px;
+    letter-spacing: 0.2px;
+  }
+  .disc-fire {
+    background: rgba(252, 129, 129, 0.2);
+    color: #fc8181;
+  }
+  .disc-high {
+    background: rgba(246, 173, 85, 0.2);
+    color: #f6ad55;
+  }
+  .disc-ok {
+    background: rgba(104, 211, 145, 0.15);
+    color: #68d391;
+  }
+  .disc-low {
+    background: var(--surface-3);
+    color: var(--text-2);
+  }
+
+  .card-meta {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .meta-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    color: var(--text-2);
+  }
+  .meta-item .icon {
+    font-size: 12px;
+  }
+
+  .card-specs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .spec-chip {
+    background: var(--surface-3);
+    border: 1px solid var(--border);
+    color: var(--text-2);
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 5px;
+    white-space: nowrap;
+  }
+
+  .card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .score-bar-wrap {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex: 1;
+  }
+  .score-bar-bg {
+    flex: 1;
+    height: 3px;
+    background: var(--surface-3);
+    border-radius: 3px;
+    overflow: hidden;
+    max-width: 120px;
+  }
+  .score-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .score-val {
+    font-size: 10px;
+    color: var(--text-3);
+  }
+
+  .view-link {
+    font-size: 11px;
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    opacity: 0.8;
+    transition: opacity 0.2s;
+  }
+  .view-link:hover {
+    opacity: 1;
+  }
+
+  /* ── NO RESULTS ── */
+  .no-results {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    text-align: center;
+    color: var(--text-2);
+  }
+  .no-results .icon {
+    font-size: 32px;
+    margin-bottom: 8px;
+  }
+  .no-results p {
+    font-size: 14px;
+  }
+
+  /* ── TYPING INDICATOR ── */
+  .typing-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+  .typing-bubble {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    border-bottom-left-radius: 4px;
+    padding: 10px 16px;
+    display: flex;
+    gap: 5px;
+    align-items: center;
+  }
+  .typing-bubble span {
+    width: 6px;
+    height: 6px;
+    background: var(--text-3);
+    border-radius: 50%;
+    display: inline-block;
+    animation: blink 1.2s infinite;
+  }
+  .typing-bubble span:nth-child(2) {
+    animation-delay: 0.2s;
+  }
+  .typing-bubble span:nth-child(3) {
+    animation-delay: 0.4s;
+  }
+  @keyframes blink {
+    0%,
+    80%,
+    100% {
+      transform: scale(1);
+      opacity: 0.4;
+    }
+    40% {
+      transform: scale(1.3);
+      opacity: 1;
+    }
+  }
+
+  /* ── INPUT BAR ── */
+  #chat-inputbar {
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    position: relative;
+    z-index: 10;
+  }
+  #chat-input {
+    flex: 1;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    color: var(--text-1);
+    font-family: "DM Sans", sans-serif;
+    font-size: 14px;
+    padding: 10px 18px;
+    outline: none;
+    transition:
+      border-color 0.2s,
+      box-shadow 0.2s;
+  }
+  #chat-input::placeholder {
+    color: var(--text-3);
+  }
+  #chat-input:focus {
+    border-color: var(--border-glow);
+    box-shadow: 0 0 0 3px rgba(99, 179, 237, 0.08);
+  }
+
+  #chat-send {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: none;
+    color: #0d1117;
+    font-size: 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition:
+      background 0.2s,
+      transform 0.15s;
+    flex-shrink: 0;
+  }
+  #chat-send:hover {
+    background: #90cdf4;
+    transform: scale(1.05);
+  }
+  #chat-send:active {
+    transform: scale(0.95);
+  }
+  #chat-send:disabled {
+    background: var(--surface-3);
+    color: var(--text-3);
+    cursor: not-allowed;
+    transform: none;
+  }
+</style>
+
+<div id="chat-root">
+  <!-- Header -->
+  <div id="chat-header">
+    <div class="logo-mark">⚡</div>
+    <div class="title">Product Search</div>
+    <div class="subtitle">Semantic · Real-time</div>
+    <div id="status-dot" title="Connecting…"></div>
+  </div>
+
+  <!-- Messages -->
+  <div id="chat-messages">
+    <div id="empty-state">
+      <div class="big-icon">🔍</div>
+      <h2>Search anything</h2>
+      <p>
+        Ask me about charging accessories in plain English — I'll find the best
+        matches using semantic search.
+      </p>
+      <div class="chips">
+        <div class="chip" onclick="sendChip(this)">
+          fast charger for OnePlus
+        </div>
+        <div class="chip" onclick="sendChip(this)">Type C cable under ₹200</div>
+        <div class="chip" onclick="sendChip(this)">65W GaN wall charger</div>
+        <div class="chip" onclick="sendChip(this)">
+          products with 70%+ discount
+        </div>
+        <div class="chip" onclick="sendChip(this)">braided cable 4+ rating</div>
+        <div class="chip" onclick="sendChip(this)">
+          charger between ₹300 and ₹600
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Input bar -->
+  <div id="chat-inputbar">
+    <input
+      id="chat-input"
+      type="text"
+      autocomplete="off"
+      placeholder="Search products… e.g. fast charger under ₹500"
+    />
+    <button id="chat-send" title="Send" disabled>
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <line x1="22" y1="2" x2="11" y2="13"></line>
+        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+      </svg>
+    </button>
+  </div>
+</div>
+
+<script>
+  (function () {
+    /* ── config ── */
+    const role = localStorage.getItem("user_role") || "user";
+    const wsPath =
+      role === "admin" ? "/api/v1/ws/admin/chat" : "/api/v1/ws/user/chat";
+
+    /* ── refs ── */
+    const messagesEl = document.getElementById("chat-messages");
+    const emptyState = document.getElementById("empty-state");
+    const inputEl = document.getElementById("chat-input");
+    const sendBtn = document.getElementById("chat-send");
+    const statusDot = document.getElementById("status-dot");
+
+    let ws = null;
+    let typingEl = null;
+
+    /* ── helpers ── */
+    function fmt(d) {
+      return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    }
+    function hideEmpty() {
+      if (emptyState && emptyState.parentNode) emptyState.remove();
+    }
+    function scrollBottom() {
+      messagesEl.scrollTo({ top: messagesEl.scrollHeight, behavior: "smooth" });
+    }
+
+    /* ── chip quick-send ── */
+    window.sendChip = function (el) {
+      inputEl.value = el.textContent;
+      sendMessage();
+    };
+
+    /* ── parse bot response into structured data ── */
+    function parseResponse(text) {
+      // Detect if this is a search results response (contains product blocks)
+      const isSearch =
+        text.includes("Search results for:") || text.includes("Found **");
+      if (!isSearch) return { type: "text", content: text };
+
+      // Extract query and filter line
+      const qMatch = text.match(/Search results for:\s*_(.+?)_/);
+      const countMatch = text.match(/Found \*\*(\d+)\*\* product/);
+      const filterMatch = text.match(/\*\(filtered: (.+?)\)\*/);
+
+      // Split on separator lines to get individual product blocks
+      const blocks = text
+        .split(/─{30,}/)
+        .map((b) => b.trim())
+        .filter(Boolean);
+      // First block is the header, rest are products
+      const productBlocks = blocks.slice(1);
+
+      const products = productBlocks
+        .map((block) => {
+          const lines = block
+            .split("\n")
+            .map((l) => l.trim())
+            .filter(Boolean);
+
+          const nameLine = lines.find((l) => /^\*\*\d+\./.test(l)) || "";
+          const priceLine = lines.find((l) => l.includes("💰")) || "";
+          const ratingLine = lines.find((l) => l.includes("⭐")) || "";
+          const specLine = lines.find((l) => l.includes("🔧")) || "";
+          const relLine = lines.find((l) => l.includes("📊")) || "";
+          const urlLine = lines.find((l) => l.includes("🔗")) || "";
+
+          // name
+          const nameMatch = nameLine.match(/\*\*\d+\.\s*(.+?)\*\*/);
+          const name = nameMatch ? nameMatch[1] : "";
+
+          // price
+          const priceMatch = priceLine.match(/Price:\s*(₹[\d,]+|N\/A)/);
+          const price = priceMatch ? priceMatch[1] : "";
+
+          // discount
+          const discMatch = priceLine.match(
+            /Discount:\s*([\d]+%[^💰]*?)(?:\s|$)/,
+          );
+          const discount = discMatch ? discMatch[1].trim() : "";
+
+          // rating
+          const ratingMatch = ratingLine.match(/([\d.]+)\s*⭐/);
+          const rating = ratingMatch ? parseFloat(ratingMatch[1]) : null;
+          const reviewMatch = ratingLine.match(/💬\s*([\d,]+)\s*reviews/);
+          const reviews = reviewMatch ? reviewMatch[1] : null;
+          const ratingsCountMatch = ratingLine.match(/\(([\d,]+)\s*ratings\)/);
+          const ratingsCount = ratingsCountMatch ? ratingsCountMatch[1] : null;
+
+          // specs
+          const specText = specLine.replace("🔧", "").trim();
+          const specs = specText
+            ? specText
+                .split("|")
+                .map((s) => s.trim())
+                .filter(Boolean)
+            : [];
+
+          // relevance
+          const relMatch = relLine.match(
+            /Relevance:\s*(.+?)\s*\(score:\s*([\d.]+)\)/,
+          );
+          const relLabel = relMatch ? relMatch[1].trim() : "";
+          const relScore = relMatch ? parseFloat(relMatch[2]) : 0;
+
+          // url
+          const url = urlLine.replace("🔗", "").trim();
+
+          // Extract discount number for styling
+          const discNumMatch = discount.match(/(\d+)%/);
+          const discNum = discNumMatch ? parseInt(discNumMatch[1]) : 0;
+
+          return {
+            name,
+            price,
+            discount,
+            discNum,
+            rating,
+            reviews,
+            ratingsCount,
+            specs,
+            relLabel,
+            relScore,
+            url,
+          };
+        })
+        .filter((p) => p.name);
+
+      return {
+        type: "results",
+        query: qMatch ? qMatch[1] : "",
+        count: countMatch ? countMatch[1] : products.length,
+        filters: filterMatch ? filterMatch[1] : "",
+        products,
+      };
+    }
+
+    /* ── relevance helpers ── */
+    function relClass(score) {
+      if (score >= 0.85) return "rel-excellent";
+      if (score >= 0.7) return "rel-good";
+      if (score >= 0.55) return "rel-moderate";
+      return "rel-weak";
+    }
+    function relShortLabel(lbl) {
+      if (lbl.includes("Excellent")) return "✦ Excellent";
+      if (lbl.includes("Good")) return "◆ Good";
+      if (lbl.includes("Moderate")) return "◇ Moderate";
+      return "· Weak";
+    }
+    function discClass(n) {
+      if (n >= 70) return "disc-fire";
+      if (n >= 50) return "disc-high";
+      if (n >= 30) return "disc-ok";
+      return "disc-low";
+    }
+    function barColor(score) {
+      if (score >= 0.85) return "#68d391";
+      if (score >= 0.7) return "#f6ad55";
+      if (score >= 0.55) return "#fc8181";
+      return "#718096";
+    }
+
+    /* ── render product card ── */
+    function renderCard(p, idx) {
+      const card = document.createElement("a");
+      card.className = "product-card";
+      card.href = p.url || "#";
+      if (p.url) {
+        card.target = "_blank";
+        card.rel = "noopener";
+      }
+
+      // Image — we derive from URL using Snapdeal CDN pattern; fallback to placeholder
+      const imgSrc = p.url
+        ? `https://n2.sdlcdn.com/imgs/${p.url.split("/").pop()}_SDL565,550_.jpg`
+        : "";
+
+      card.innerHTML = `
+      <div class="card-img-wrap">
+        ${
+          imgSrc
+            ? `<img src="${imgSrc}" alt="${p.name}" loading="lazy" onerror="this.parentNode.innerHTML='<div class=card-img-placeholder>⚡</div>'">`
+            : '<div class="card-img-placeholder">⚡</div>'
+        }
+      </div>
+      <div class="card-body">
+        <div class="card-top">
+          <div class="card-name">${p.name}</div>
+          <div class="relevance-pill ${relClass(p.relScore)}">${relShortLabel(p.relLabel)}</div>
+        </div>
+
+        <div class="card-pricing">
+          <div class="price-main">${p.price || "—"}</div>
+          ${p.discount ? `<div class="discount-badge ${discClass(p.discNum)}">${p.discount}</div>` : ""}
+        </div>
+
+        ${
+          p.rating || p.reviews || p.ratingsCount
+            ? `
+        <div class="card-meta">
+          ${
+            p.rating
+              ? `
+            <div class="meta-item">
+              ${"★".repeat(Math.round(p.rating))}${"☆".repeat(5 - Math.round(p.rating))}
+              <span style="margin-left:3px;font-weight:600">${p.rating}</span>
+            </div>`
+              : ""
+          }
+          ${p.ratingsCount ? `<div class="meta-item"><span class="icon">👥</span>${p.ratingsCount}</div>` : ""}
+          ${p.reviews ? `<div class="meta-item"><span class="icon">💬</span>${p.reviews} reviews</div>` : ""}
+        </div>`
+            : ""
+        }
+
+        ${
+          p.specs.length
+            ? `
+        <div class="card-specs">
+          ${p.specs
+            .slice(0, 5)
+            .map((s) => `<span class="spec-chip">${s}</span>`)
+            .join("")}
+        </div>`
+            : ""
+        }
+
+        <div class="card-footer">
+          <div class="score-bar-wrap">
+            <div class="score-bar-bg">
+              <div class="score-bar-fill" style="width:0%;background:${barColor(p.relScore)}" data-target="${Math.round(p.relScore * 100)}"></div>
+            </div>
+            <div class="score-val">${(p.relScore * 100).toFixed(0)}% match</div>
+          </div>
+          ${p.url ? `<a class="view-link" href="${p.url}" target="_blank" rel="noopener" onclick="event.stopPropagation()">View ↗</a>` : ""}
+        </div>
+      </div>
+    `;
+
+      // Animate score bar after render
+      setTimeout(
+        () => {
+          const bar = card.querySelector(".score-bar-fill");
+          if (bar) bar.style.width = bar.dataset.target + "%";
+        },
+        80 + idx * 60,
+      );
+
+      return card;
+    }
+
+    /* ── append user message ── */
+    function appendUser(text) {
+      hideEmpty();
+      const row = document.createElement("div");
+      row.className = "msg-row from-me";
+      row.innerHTML = `
+      <div class="avatar user">you</div>
+      <div class="bubble">
+        <div class="bubble-text">${escapeHtml(text)}</div>
+        <div class="bubble-time">${fmt(new Date())}</div>
+      </div>`;
+      messagesEl.appendChild(row);
+      scrollBottom();
+    }
+
+    /* ── append bot message ── */
+    function appendBot(rawText) {
+      removeTyping();
+      const parsed = parseResponse(rawText);
+
+      const row = document.createElement("div");
+      row.className = "msg-row from-bot";
+
+      const avatarHtml = `<div class="avatar bot">⚡</div>`;
+
+      if (parsed.type === "text") {
+        row.innerHTML = `
+        ${avatarHtml}
+        <div class="bubble">
+          <div class="bubble-text">${escapeHtml(rawText)}</div>
+          <div class="bubble-time">${fmt(new Date())}</div>
+        </div>`;
+      } else {
+        // Build results block
+        const bubble = document.createElement("div");
+        bubble.className = "bubble";
+
+        const resultsBlock = document.createElement("div");
+        resultsBlock.className = "results-block";
+
+        // Header
+        const header = document.createElement("div");
+        header.innerHTML = `
+        <div class="results-header">
+          <span class="q-label">🔍 "${parsed.query}"</span>
+          <span class="count-badge">${parsed.count} found</span>
+        </div>
+        ${
+          parsed.filters
+            ? `<div class="filter-tags">${parsed.filters
+                .split(",")
+                .map((f) => `<span class="filter-tag">⚙ ${f.trim()}</span>`)
+                .join("")}</div>`
+            : ""
+        }
+      `;
+        resultsBlock.appendChild(header);
+
+        if (parsed.products.length === 0) {
+          const noRes = document.createElement("div");
+          noRes.className = "no-results";
+          noRes.innerHTML = `<div class="icon">😕</div><p>No products found. Try a different query.</p>`;
+          resultsBlock.appendChild(noRes);
+        } else {
+          const grid = document.createElement("div");
+          grid.className = "products-grid";
+          parsed.products.forEach((p, i) => grid.appendChild(renderCard(p, i)));
+          resultsBlock.appendChild(grid);
+        }
+
+        const timeDiv = document.createElement("div");
+        timeDiv.className = "bubble-time";
+        timeDiv.textContent = fmt(new Date());
+
+        bubble.appendChild(resultsBlock);
+        bubble.appendChild(timeDiv);
+        row.appendChild(
+          document.createRange().createContextualFragment(avatarHtml),
+        );
+        row.appendChild(bubble);
+      }
+
+      messagesEl.appendChild(row);
+      scrollBottom();
+    }
+
+    /* ── typing indicator ── */
+    function showTyping() {
+      if (typingEl) return;
+      typingEl = document.createElement("div");
+      typingEl.className = "typing-row";
+      typingEl.innerHTML = `
+      <div class="avatar bot">⚡</div>
+      <div class="typing-bubble">
+        <span></span><span></span><span></span>
+      </div>`;
+      messagesEl.appendChild(typingEl);
+      scrollBottom();
+    }
+    function removeTyping() {
+      if (typingEl) {
+        typingEl.remove();
+        typingEl = null;
+      }
+    }
+
+    /* ── escape html ── */
+    function escapeHtml(s) {
+      return s
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    /* ── websocket ── */
+    function connect() {
+      const proto = location.protocol === "https:" ? "wss" : "ws";
+      const token = localStorage.getItem("access_token");
+      const url = `${proto}://${location.host}${wsPath}?token=${encodeURIComponent(token)}`;
+      ws = new WebSocket(url);
+
+      ws.addEventListener("open", () => {
+        statusDot.className = "connected";
+        statusDot.title = "Connected";
+        sendBtn.disabled = false;
+      });
+
+      ws.addEventListener("message", (ev) => {
+        appendBot(ev.data);
+      });
+
+      ws.addEventListener("close", () => {
+        statusDot.className = "error";
+        statusDot.title = "Disconnected";
+        sendBtn.disabled = true;
+        ws = null;
+        // Reconnect after 3s
+        setTimeout(connect, 3000);
+      });
+
+      ws.addEventListener("error", () => {
+        appendBot("Connection error. Reconnecting…");
+      });
+    }
+
+    /* ── send ── */
+    function sendMessage() {
+      const val = inputEl.value.trim();
+      if (!val || !ws || ws.readyState !== WebSocket.OPEN) return;
+      appendUser(val);
+      showTyping();
+      ws.send(val);
+      inputEl.value = "";
+      sendBtn.disabled = true;
+      // Re-enable quickly; bot might take a moment
+      setTimeout(() => {
+        if (ws && ws.readyState === WebSocket.OPEN) sendBtn.disabled = false;
+      }, 300);
+    }
+
+    sendBtn.addEventListener("click", sendMessage);
+    inputEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+    // Enable send when there's text
+    inputEl.addEventListener("input", () => {
+      sendBtn.disabled = !(
+        inputEl.value.trim() &&
+        ws &&
+        ws.readyState === WebSocket.OPEN
+      );
+    });
+
+    connect();
+  })();
+</script>
+
+{% endblock %}
