@@ -48,3 +48,18 @@ class EmbeddingConstants:
     EMBEDDING_STATUS_PROCESSING = "processing"
     EMBEDDING_STATUS_COMPLETED = "completed"
     EMBEDDING_STATUS_FAILED = "failed"
+
+
+# Initial chat suggestions sent to clients over WebSocket on connect
+INITIAL_CHAT_SUGGESTIONS_USER = (
+    "Hi! I can help you search for charging accessories. Try:\n\n"
+    '• "fast charger for OnePlus"\n'
+    '• "Type C cable under ₹200"\n'
+    '• "65W GaN wall charger"\n'
+    '• "products with more than 70% discount"\n'
+    '• "braided cable above 4 star rating"\n'
+    '• "charger between ₹300 and ₹600"\n\n'
+    "Just type your query naturally!"
+)
+
+INITIAL_CHAT_SUGGESTIONS_ADMIN = INITIAL_CHAT_SUGGESTIONS_USER.replace("Hi!", "Admin!")
