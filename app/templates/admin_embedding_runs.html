@@ -10,6 +10,15 @@ block content %}
         History of embedding generation jobs and their performance metrics
       </p>
     </div>
+    <div class="flex items-center gap-3">
+      <button
+        @click="triggerRun()"
+        :disabled="loading"
+        class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-sm hover:bg-indigo-500 disabled:opacity-60"
+      >
+        Run Embeddings
+      </button>
+    </div>
   </div>
 
   <div class="px-8 py-6">
@@ -174,6 +183,27 @@ block content %}
       changePageSize(value) {
         this.pageSize = parseInt(value);
         this.loadPage(1);
+      },
+
+      async triggerRun() {
+        this.loading = true;
+        try {
+          token = localStorage.getItem("access_token");
+          const res = await fetch(API + "/admin/embedding-models/trigger", {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          });
+          if (!res.ok) throw new Error("Request failed");
+          // Refresh the list after starting the run
+          await this.loadPage(1);
+        } catch (e) {
+          console.error(e);
+          alert("Failed to start embedding run");
+        } finally {
+          this.loading = false;
+        }
       },
     };
   }
