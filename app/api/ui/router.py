@@ -29,6 +29,11 @@ async def user_dashboard_page(request: Request):
     return templates.TemplateResponse("user_dashboard.html", {"request": request})
 
 
+@router.get("/chat", response_class=HTMLResponse)
+async def user_chat_page(request: Request):
+    return templates.TemplateResponse("user_chat.html", {"request": request})
+
+
 @router.get("/admin/dashboard", response_class=HTMLResponse)
 async def admin_dashboard_page(request: Request):
     return templates.TemplateResponse("admin_dashboard.html", {"request": request})
