@@ -3,9 +3,10 @@ ProductEmbeddings model for storing vector embeddings of product descriptions.
 """
 
 from typing import Optional
-from sqlalchemy import Integer, DateTime, ForeignKey, Index
-from sqlalchemy.dialects.postgresql import UUID, ARRAY, FLOAT
+from sqlalchemy import DateTime, ForeignKey, Index
+from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship, Mapped, mapped_column
+from pgvector.sqlalchemy import Vector
 from app.database.database import Base
 from datetime import datetime
 import uuid
@@ -29,8 +30,8 @@ class ProductEmbeddings(Base):
         nullable=False,
         index=True,
     )
-    embedding_vector: Mapped[Optional[list[float]]] = mapped_column(
-        ARRAY(FLOAT), nullable=True
+    embedding_vector: Mapped[Optional[list]] = mapped_column(
+        Vector(768), nullable=True
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime, nullable=False, default=datetime.utcnow
