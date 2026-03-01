@@ -1,14 +1,17 @@
 from typing import Optional
 import asyncio
 import json
-import re
 import logging
 
 import numpy as np
-from sqlalchemy import text, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.user import User
+from app.core.constants import EmbeddingConstants
 from app.models.embedding_model import EmbeddingModels
+from app.models.product_descriptions import ProductDescriptions
+from app.models.product_embeddings import ProductEmbeddings
+from app.models.products import Products
 from app.utils.auth import decode_access_token, is_token_blacklisted
 from app.utils.embedding_utils import EmbeddingUtils
 from app.utils.chat_utils import parse_query_filters, relevance_label, discount_label
@@ -93,130 +96,103 @@ class ChatService:
         top_k: int = 5,
     ) -> list[dict]:
         model = await _get_cached_model(model_name)
-
         loop = asyncio.get_event_loop()
-        query_embedding = await loop.run_in_executor(
-            None,
-            lambda: model.encode(
-                [query_text], convert_to_numpy=True, normalize_embeddings=True
-            )[0],
-        )
 
-        where_clauses = [
-            "pe.embedding_model_id = :model_id",
-            "pd.deleted_at IS NULL",
-        ]
-        params: dict = {"model_id": str(model_id)}
-
-        if filters.get("max_price") is not None:
-            where_clauses.append("pd.price <= :max_price")
-            params["max_price"] = filters["max_price"]
-        if filters.get("min_price") is not None:
-            where_clauses.append("pd.price >= :min_price")
-            params["min_price"] = filters["min_price"]
-        if filters.get("min_discount") is not None:
-            where_clauses.append("pd.discount_percent >= :min_discount")
-            params["min_discount"] = filters["min_discount"]
-        if filters.get("min_rating") is not None:
-            where_clauses.append("pd.rating >= :min_rating")
-            params["min_rating"] = filters["min_rating"]
-
-        where_sql = " AND ".join(where_clauses)
-
-        sql = text(f"""
-            SELECT
-                pd.id,
-                pd.name,
-                pd.price,
-                pd.discount_percent,
-                pd.rating,
-                pd.rating_count,
-                pd.review_count,
-                pd.highlights,
-                p.url,
-                pe.embedding_vector
-            FROM product_descriptions pd
-            JOIN product_embeddings pe ON pe.product_description_id = pd.id
-            JOIN products p ON p.id = pd.product_id
-            WHERE {where_sql} AND p.deleted_at IS NULL
-        """)
-
-        result = await db.execute(sql, params)
-        rows = result.mappings().all()
-
-        scored = []
-        for row in rows:
-            emb = row.get("embedding_vector")
-            if not emb:
-                continue
-            try:
-                vec = np.array(emb, dtype=float)
-            except Exception:
-                continue
-
-            denom = np.linalg.norm(vec) * np.linalg.norm(query_embedding)
-            similarity = (
-                float(np.dot(vec, query_embedding) / denom) if denom != 0 else 0.0
+        # ── encode query ──────────────────────────────────────────────────────
+        # multi-qa-mpnet: encode without model-side normalisation, then L2-norm
+        # client-side so the stored vectors (normalised at index time) align.
+        if model_name == EmbeddingConstants.MODEL_NAME:
+            raw = await loop.run_in_executor(
+                None,
+                lambda: model.encode(
+                    [query_text], convert_to_numpy=True, normalize_embeddings=False
+                )[0],
+            )
+            raw = np.nan_to_num(np.array(raw, dtype=float))
+            norm = np.linalg.norm(raw)
+            query_embedding = (raw / norm) if norm != 0 else raw
+        else:
+            query_embedding = await loop.run_in_executor(
+                None,
+                lambda: model.encode(
+                    [query_text], convert_to_numpy=True, normalize_embeddings=True
+                )[0],
             )
 
-            scored.append((similarity, row))
+        # ── pgvector ORM cosine-distance query ───────────────────────────────
+        # .cosine_distance() is a pgvector-sqlalchemy column operator.
+        # It accepts a plain Python list and handles wire encoding automatically —
+        # no register_vector, no bindparam type_, no raw SQL needed.
+        query_vec = query_embedding.tolist()
+        distance_col = ProductEmbeddings.embedding_vector.cosine_distance(
+            query_vec
+        ).label("distance")
 
-        scored.sort(key=lambda x: x[0], reverse=True)
-        top_rows = [r for _, r in scored[:top_k]]
+        stmt = (
+            select(
+                ProductDescriptions,
+                Products.url,
+                distance_col,
+            )
+            .join(
+                ProductEmbeddings,
+                ProductEmbeddings.product_description_id == ProductDescriptions.id,
+            )
+            .join(Products, Products.id == ProductDescriptions.product_id)
+            .where(
+                ProductEmbeddings.embedding_model_id == model_id,
+                ProductDescriptions.deleted_at.is_(None),
+                Products.deleted_at.is_(None),
+            )
+        )
+
+        if filters.get("max_price") is not None:
+            stmt = stmt.where(ProductDescriptions.price <= filters["max_price"])
+        if filters.get("min_price") is not None:
+            stmt = stmt.where(ProductDescriptions.price >= filters["min_price"])
+        if filters.get("min_discount") is not None:
+            stmt = stmt.where(
+                ProductDescriptions.discount_percent >= filters["min_discount"]
+            )
+        if filters.get("min_rating") is not None:
+            stmt = stmt.where(ProductDescriptions.rating >= filters["min_rating"])
+
+        stmt = stmt.order_by(distance_col).limit(top_k)
+
+        result = await db.execute(stmt)
+        rows = result.all()
 
         products = []
-        for row in top_rows:
-            highlights = {}
-            if row["highlights"]:
+        for pd_row, url, distance in rows:
+            highlights = pd_row.highlights or {}
+            if isinstance(highlights, str):
                 try:
-                    highlights = (
-                        row["highlights"]
-                        if isinstance(row["highlights"], dict)
-                        else json.loads(row["highlights"])
-                    )
+                    highlights = json.loads(highlights)
                 except Exception:
-                    pass
+                    highlights = {}
+
+            similarity = round(1 - float(distance), 4) if distance is not None else None
+
             products.append(
                 {
-                    "id": str(row["id"]),
-                    "name": row["name"],
-                    "price": float(row["price"]) if row["price"] else None,
-                    "discount_percent": int(row["discount_percent"])
-                    if row["discount_percent"]
+                    "id": str(pd_row.id),
+                    "name": pd_row.name,
+                    "price": float(pd_row.price) if pd_row.price is not None else None,
+                    "discount_percent": int(pd_row.discount_percent)
+                    if pd_row.discount_percent is not None
                     else None,
-                    "rating": float(row["rating"]) if row["rating"] else None,
-                    "rating_count": int(row["rating_count"])
-                    if row["rating_count"]
+                    "rating": float(pd_row.rating)
+                    if pd_row.rating is not None
                     else None,
-                    "review_count": int(row["review_count"])
-                    if row["review_count"]
+                    "rating_count": int(pd_row.rating_count)
+                    if pd_row.rating_count is not None
                     else None,
-                    "url": row["url"],
+                    "review_count": int(pd_row.review_count)
+                    if pd_row.review_count is not None
+                    else None,
+                    "url": url,
                     "highlights": highlights,
-                    "similarity": round(
-                        float(
-                            np.dot(
-                                np.array(row.get("embedding_vector", [])),
-                                query_embedding,
-                            )
-                            / (
-                                np.linalg.norm(query_embedding)
-                                * (
-                                    np.linalg.norm(
-                                        np.array(row.get("embedding_vector", []))
-                                    )
-                                    if np.linalg.norm(
-                                        np.array(row.get("embedding_vector", []))
-                                    )
-                                    != 0
-                                    else 1
-                                )
-                            )
-                        ),
-                        4,
-                    )
-                    if row.get("embedding_vector")
-                    else 0.0,
+                    "similarity": similarity,
                 }
             )
 

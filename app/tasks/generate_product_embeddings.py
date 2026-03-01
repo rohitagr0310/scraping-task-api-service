@@ -5,6 +5,7 @@ Celery tasks for the scraping task API service.
 import asyncio
 import logging
 from datetime import datetime
+import numpy as np
 
 from celery import shared_task
 from sqlalchemy import select, update
@@ -34,8 +35,11 @@ def generate_product_embeddings():
     async def _inner():
         logger.info("Starting batch embedding generation")
 
-        # Create a fresh engine per task to avoid event loop conflicts
-        engine = create_async_engine(configs.DATABASE_URI, future=True)
+        # Create a fresh engine per task to avoid event loop conflicts.
+        engine = create_async_engine(
+            configs.DATABASE_URI,
+            future=True,
+        )
         SessionLocal = async_sessionmaker(
             bind=engine, class_=AsyncSession, expire_on_commit=False
         )
@@ -44,7 +48,9 @@ def generate_product_embeddings():
             async with SessionLocal() as db:
                 # Query the single embedding model from the database
                 result = await db.execute(
-                    select(EmbeddingModels).where(EmbeddingModels.deleted_at.is_(None))
+                    select(EmbeddingModels)
+                    .where(EmbeddingModels.deleted_at.is_(None))
+                    .order_by(EmbeddingModels.id.desc())
                 )
                 embedding_model_record = result.scalar_one_or_none()
 
@@ -153,9 +159,24 @@ def generate_product_embeddings():
                             continue
 
                         # Generate embedding
-                        embedding_vector = model.encode(
-                            [full_text], convert_to_numpy=True
-                        )[0]
+                        # Special-case multi-qa-mpnet-base-cos-v1: encode without model-side
+                        # normalization then L2-normalize client-side for consistency.
+                        if (
+                            embedding_model_record.embedding_model_name
+                            == EmbeddingConstants.MODEL_NAME
+                        ):
+                            embedding_vector = model.encode(
+                                [full_text],
+                                convert_to_numpy=True,
+                                normalize_embeddings=False,
+                            )[0]
+                            norm = np.linalg.norm(embedding_vector)
+                            if norm > 0:
+                                embedding_vector = embedding_vector / norm
+                        else:
+                            embedding_vector = model.encode(
+                                [full_text], convert_to_numpy=True
+                            )[0]
 
                         # Upsert embedding row
                         existing_result = await db.execute(
