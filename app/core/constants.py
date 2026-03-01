@@ -25,8 +25,15 @@ class MiddlewareConstants:
     ]
 
 
+class RoleConstants:
+    ADMIN: str = "admin"
+    USER: str = "user"
+
+
 class EmbeddingConstants:
     BATCH_SIZE: int = 50
+    MODEL_NAME = "sentence-transformers/multi-qa-mpnet-base-cos-v1"
+    MODEL_DIMENSIONS = 768
 
     HIGHLIGHT_FIELDS = [
         "Type",
