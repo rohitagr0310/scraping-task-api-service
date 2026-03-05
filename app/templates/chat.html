@@ -925,12 +925,12 @@
       <div class="card-body">
         <div class="card-top">
           <div class="card-name">${p.name}</div>
-          <div class="relevance-pill ${relClass(p.relScore)}">${relShortLabel(p.relLabel)}</div>
+          <div class="relevance-pill ${relClass(p.relScore)}" title="Semantic relevance of this product to your query">${relShortLabel(p.relLabel)} match</div>
         </div>
 
         <div class="card-pricing">
           <div class="price-main">${p.price || "—"}</div>
-          ${p.discount ? `<div class="discount-badge ${discClass(p.discNum)}">${p.discount}</div>` : ""}
+          ${p.discount ? `<div class="discount-badge ${discClass(p.discNum)}" title="Discount off original price">${p.discNum ? p.discNum + "% OFF" : p.discount}</div>` : ""}
         </div>
 
         ${
@@ -940,14 +940,15 @@
           ${
             p.rating
               ? `
-            <div class="meta-item">
-              ${"★".repeat(Math.round(p.rating))}${"☆".repeat(5 - Math.round(p.rating))}
-              <span style="margin-left:3px;font-weight:600">${p.rating}</span>
+            <div class="meta-item" title="Customer rating out of 5">
+              <span class="icon">⭐</span>
+              <span style="font-weight:600">${p.rating}</span>
+              <span style="color:var(--text-3)">/ 5 rating</span>
             </div>`
               : ""
           }
-          ${p.ratingsCount ? `<div class="meta-item"><span class="icon">👥</span>${p.ratingsCount}</div>` : ""}
-          ${p.reviews ? `<div class="meta-item"><span class="icon">💬</span>${p.reviews} reviews</div>` : ""}
+          ${p.ratingsCount ? `<div class="meta-item" title="Number of customers who rated this product"><span class="icon">👥</span>${p.ratingsCount} ratings</div>` : ""}
+          ${p.reviews ? `<div class="meta-item" title="Number of written customer reviews"><span class="icon">💬</span>${p.reviews} reviews</div>` : ""}
         </div>`
             : ""
         }
@@ -965,11 +966,12 @@
         }
 
         <div class="card-footer">
-          <div class="score-bar-wrap">
+          <div class="score-bar-wrap" title="Semantic similarity score — how closely this product matches your search query">
+            <span style="font-size:10px;color:var(--text-3);white-space:nowrap">Similarity</span>
             <div class="score-bar-bg">
               <div class="score-bar-fill" style="width:0%;background:${barColor(p.relScore)}" data-target="${Math.round(p.relScore * 100)}"></div>
             </div>
-            <div class="score-val">${(p.relScore * 100).toFixed(0)}% match</div>
+            <div class="score-val">${(p.relScore * 100).toFixed(0)}%</div>
           </div>
           ${p.url ? `<a class="view-link" href="${p.url}" target="_blank" rel="noopener" onclick="event.stopPropagation()">View ↗</a>` : ""}
         </div>
@@ -1043,6 +1045,10 @@
                 .join("")}</div>`
             : ""
         }
+        <div style="font-size:11px;color:var(--text-3);margin-top:6px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+          <span title="How closely the product matches your query using AI semantic search">📊 <b>Similarity</b> — AI relevance score (higher = closer match)</span>
+          <span title="Overall quality label based on similarity score">🏷 <b>Match label</b> — Excellent ≥85% · Good ≥70% · Moderate ≥55%</span>
+        </div>
       `;
         resultsBlock.appendChild(header);
 
