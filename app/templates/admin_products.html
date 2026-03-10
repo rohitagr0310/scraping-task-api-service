@@ -86,7 +86,6 @@ content %}
               <th class="px-6 py-3 text-right">Rating</th>
               <th class="px-6 py-3 text-right">Rating Count</th>
               <th class="px-6 py-3 text-right">Review Count</th>
-              <th class="px-6 py-3 text-center">Embedding</th>
               <th class="px-6 py-3 text-right">Actions</th>
             </tr>
           </thead>
@@ -133,25 +132,6 @@ content %}
                   class="px-6 py-3 text-right text-gray-700"
                   x-text="p.preferred_description?.review_count ?? '—'"
                 ></td>
-                <td class="px-6 py-3 text-center">
-                  <template x-if="p.preferred_description">
-                    <span
-                      class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium"
-                      :class="{
-                        'bg-green-100 text-green-700': p.preferred_description.embedding_status === 'completed',
-                        'bg-yellow-100 text-yellow-700': p.preferred_description.embedding_status === 'processing',
-                        'bg-red-100 text-red-700': p.preferred_description.embedding_status === 'failed',
-                        'bg-gray-100 text-gray-600': p.preferred_description.embedding_status === 'pending' || !p.preferred_description.embedding_status
-                      }"
-                      x-text="p.preferred_description.embedding_status ?? 'pending'"
-                    ></span>
-                  </template>
-                  <span
-                    x-show="!p.preferred_description"
-                    class="text-gray-400 text-xs"
-                    >—</span
-                  >
-                </td>
                 <td class="px-6 py-3 text-right">
                   <div class="flex items-center justify-end gap-3">
                     <button
