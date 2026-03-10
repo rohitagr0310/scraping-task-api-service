@@ -574,6 +574,7 @@
       /* ── chat engine ── */
       (function () {
         const wsPath = "/api/v1/ws/user/chat";
+        const role = localStorage.getItem("user_role") || "user";
         const messagesEl = document.getElementById("chat-messages");
         const emptyState = document.getElementById("empty-state");
         const inputEl = document.getElementById("chat-input");
