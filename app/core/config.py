@@ -39,9 +39,7 @@ class CeleryConfigs(BaseSettings):
         key="CELERY_RESULT_BACKEND", default="redis://localhost:6379/0"
     )
     CELERY_IMPORTS: list = ["app.tasks.generate_product_embeddings"]
-    CELERY_TASK_NAME: str = (
-        "app.tasks.generate_product_embeddings.generate_product_embeddings"
-    )
+    CELERY_TASK_NAME: str = "app.tasks.generate_product_embeddings"
     CELERY_BEAT_SCHEDULE: Dict[str, Any] = {
         "generate-product-embeddings": {
             "task": CELERY_TASK_NAME,
