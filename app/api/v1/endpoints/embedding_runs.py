@@ -19,7 +19,7 @@ router = APIRouter()
     description="Retrieve metadata for a specific embedding run - Admin only",
     responses=ADMIN_RESPONSES,
 )
-async def read_embedding_run_metadata(
+async def read_embedding_run(
     run_id: str,
     db: AsyncSession = Depends(get_db_session),
     current_user: UserResponse = Depends(get_current_admin_user),

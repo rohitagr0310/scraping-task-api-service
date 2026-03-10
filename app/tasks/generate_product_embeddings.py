@@ -11,7 +11,7 @@ from celery import shared_task
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-from app.core.config import Configs
+from app.core.config import CeleryConfigs, Configs
 from app.core.constants import EmbeddingConstants
 from app.models.embedding_model import EmbeddingModels
 from app.models.embedding_runs_metadata import EmbeddingRunsMetadata
@@ -22,9 +22,10 @@ from app.utils.embedding_utils import EmbeddingUtils
 logger = logging.getLogger(__name__)
 
 configs = Configs()
+celery_configs = CeleryConfigs()
 
 
-@shared_task(name="app.tasks.generate_product_embeddings")
+@shared_task(name=celery_configs.CELERY_TASK_NAME)
 def generate_product_embeddings():
     """
     Generate embeddings for all preferred product descriptions with embedding_status='pending'.
@@ -80,7 +81,7 @@ def generate_product_embeddings():
                 result = await db.execute(
                     select(ProductDescriptions.id)
                     .where(
-                        ProductDescriptions.is_preferred == True,
+                        ProductDescriptions.is_preferred,
                         ProductDescriptions.embedding_status
                         == EmbeddingConstants.EMBEDDING_STATUS_PENDING,
                         ProductDescriptions.deleted_at.is_(None),
@@ -158,9 +159,7 @@ def generate_product_embeddings():
                             )
                             continue
 
-                        # Generate embedding
-                        # Special-case multi-qa-mpnet-base-cos-v1: encode without model-side
-                        # normalization then L2-normalize client-side for consistency.
+                        # Generate embedding vector
                         if (
                             embedding_model_record.embedding_model_name
                             == EmbeddingConstants.MODEL_NAME

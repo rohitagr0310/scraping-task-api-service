@@ -873,30 +873,12 @@
       };
     }
 
-    /* ── relevance helpers ── */
-    function relClass(score) {
-      if (score >= 0.85) return "rel-excellent";
-      if (score >= 0.7) return "rel-good";
-      if (score >= 0.55) return "rel-moderate";
-      return "rel-weak";
-    }
-    function relShortLabel(lbl) {
-      if (lbl.includes("Excellent")) return "✦ Excellent";
-      if (lbl.includes("Good")) return "◆ Good";
-      if (lbl.includes("Moderate")) return "◇ Moderate";
-      return "· Weak";
-    }
+    /* ── discount badge colour ── */
     function discClass(n) {
       if (n >= 70) return "disc-fire";
       if (n >= 50) return "disc-high";
       if (n >= 30) return "disc-ok";
       return "disc-low";
-    }
-    function barColor(score) {
-      if (score >= 0.85) return "#68d391";
-      if (score >= 0.7) return "#f6ad55";
-      if (score >= 0.55) return "#fc8181";
-      return "#718096";
     }
 
     /* ── render product card ── */
@@ -925,7 +907,6 @@
       <div class="card-body">
         <div class="card-top">
           <div class="card-name">${p.name}</div>
-          <div class="relevance-pill ${relClass(p.relScore)}" title="Semantic relevance of this product to your query">${relShortLabel(p.relLabel)} match</div>
         </div>
 
         <div class="card-pricing">
@@ -966,26 +947,14 @@
         }
 
         <div class="card-footer">
-          <div class="score-bar-wrap" title="Semantic similarity score — how closely this product matches your search query">
-            <span style="font-size:10px;color:var(--text-3);white-space:nowrap">Similarity</span>
-            <div class="score-bar-bg">
-              <div class="score-bar-fill" style="width:0%;background:${barColor(p.relScore)}" data-target="${Math.round(p.relScore * 100)}"></div>
-            </div>
-            <div class="score-val">${(p.relScore * 100).toFixed(0)}%</div>
-          </div>
           ${p.url ? `<a class="view-link" href="${p.url}" target="_blank" rel="noopener" onclick="event.stopPropagation()">View ↗</a>` : ""}
+        </div>
+
+        <div class="card-extra" style="border-top:1px solid var(--border);padding-top:8px;margin-top:8px;font-size:11px;color:var(--text-2)">
+          Relevance: ${p.relLabel} (score: ${p.relScore})
         </div>
       </div>
     `;
-
-      // Animate score bar after render
-      setTimeout(
-        () => {
-          const bar = card.querySelector(".score-bar-fill");
-          if (bar) bar.style.width = bar.dataset.target + "%";
-        },
-        80 + idx * 60,
-      );
 
       return card;
     }

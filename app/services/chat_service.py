@@ -84,14 +84,12 @@ class ChatService:
             logger.exception("Error during websocket authentication: %s", exc)
             return None
 
-    # parsing moved to app.utils.chat_utils.parse_query_filters
-
     async def semantic_search(
         self,
         db: AsyncSession,
         query_text: str,
         model_name: str,
-        model_id,
+        model_id: int,
         filters: dict,
         top_k: int = 5,
     ) -> list[dict]:
