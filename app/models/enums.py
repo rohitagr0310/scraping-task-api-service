@@ -12,3 +12,6 @@ scraping_tool_enum = ENUM(
     "BEAUTIFULSOUP", "SCRAPY", "PLAYWRIGHT", "SELENIUM", "MANUAL", name="scraping_tool"
 )
 user_role_enum = ENUM("admin", "user", name="user_role")
+embedding_status_enum = ENUM(
+    "pending", "processing", "completed", "failed", name="embedding_status"
+)

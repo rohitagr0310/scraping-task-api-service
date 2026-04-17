@@ -18,7 +18,7 @@ from sqlalchemy.orm import relationship, Mapped, mapped_column
 from app.database.database import Base
 from datetime import datetime
 import uuid
-from app.models.enums import scraping_tool_enum
+from app.models.enums import scraping_tool_enum, embedding_status_enum
 from app.models.scraper_runs_metadata import ScraperRunsMetadata
 
 
@@ -45,6 +45,10 @@ class ProductDescriptions(Base):
     highlights: Mapped[Optional[dict]] = mapped_column(JSONB, nullable=True)
     description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     is_preferred: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    embedding_status: Mapped[str] = mapped_column(
+        embedding_status_enum, nullable=False, default="pending"
+    )
+    last_embedded_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     scraped_at: Mapped[datetime] = mapped_column(
         DateTime, nullable=False, default=datetime.utcnow
     )
@@ -60,10 +64,14 @@ class ProductDescriptions(Base):
         UniqueConstraint("product_id", "tool_used", name="unique_product_tool"),
     )
 
-    # Relationship - Singlular 'product' to reflect Many-to-One logic
-
+    # Relationships
     product = relationship("Products", back_populates="product_descriptions")
     run: Mapped[Optional["ScraperRunsMetadata"]] = relationship()
+    embeddings = relationship(
+        "ProductEmbeddings",
+        back_populates="product_description",
+        cascade="all, delete-orphan",
+    )
 
 
 # Indexes

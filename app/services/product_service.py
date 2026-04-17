@@ -379,7 +379,7 @@ class ProductService:
             .values(is_preferred=False)
         )
 
-        # Set the new preferred tool
+        # Set the new preferred tool and reset embedding status to trigger re-embedding
         result = await self.db.execute(
             update(ProductDescriptions)
             .where(
@@ -388,7 +388,9 @@ class ProductService:
                     ProductDescriptions.tool_used == preference_data.tool_used,
                 )
             )
-            .values(is_preferred=True)
+            .values(
+                is_preferred=True, embedding_status="pending", last_embedded_at=None
+            )
             .returning(ProductDescriptions)
         )
         updated_desc = result.scalar_one_or_none()

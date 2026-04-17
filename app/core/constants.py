@@ -23,3 +23,28 @@ class MiddlewareConstants:
         "/ui",
         "/static",
     ]
+
+
+class EmbeddingConstants:
+    BATCH_SIZE: int = 50
+
+    HIGHLIGHT_FIELDS = [
+        "Type",
+        "Brand",
+        "Color",
+        "Warranty",
+        "Cable Type",
+        "Output Ampere",
+        "Cable Length (m)",
+        "Compatible model",
+        "Detachable Cable",
+        "Connectors",
+        "Material",
+    ]
+
+    SKIP_VALUES = {"", "NA", "N/A", "NONE", "NULL", "NAN"}
+
+    EMBEDDING_STATUS_PENDING = "pending"
+    EMBEDDING_STATUS_PROCESSING = "processing"
+    EMBEDDING_STATUS_COMPLETED = "completed"
+    EMBEDDING_STATUS_FAILED = "failed"

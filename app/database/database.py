@@ -34,7 +34,7 @@ class Base(DeclarativeBase):
     pass
 
 
-async def get_db_session() -> AsyncGenerator[AsyncSession]:
+async def get_db_session() -> AsyncGenerator[AsyncSession, None]:
     """Provide an asynchronous database session generator.
 
     Yields:

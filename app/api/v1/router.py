@@ -11,6 +11,8 @@ from app.api.v1.endpoints.products import (
     admin_router as products_admin_router,
 )
 from app.api.v1.endpoints.scraper_runs import router as scraper_runs_router
+from app.api.v1.endpoints.embeddings import router as embeddings_router
+from app.api.v1.endpoints.chat_ws import router as chat_ws_router
 
 
 routers = APIRouter()
@@ -39,6 +41,14 @@ routers.include_router(
 routers.include_router(
     scraper_runs_router, prefix="/admin/scraper-runs", tags=["scraper-runs"]
 )
+
+# Include embeddings router
+routers.include_router(
+    embeddings_router, prefix="/admin/embeddings", tags=["embeddings"]
+)
+
+# WebSocket chat endpoints (no prefix)
+routers.include_router(chat_ws_router, prefix="", tags=["chat"])
 
 # Include products routers
 routers.include_router(products_router, prefix="/products", tags=["products"])
