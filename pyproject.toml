@@ -24,6 +24,10 @@ dependencies = [
     "numpy<2",
     "pandas",
     "scikit-learn",
-    "celery[redis]>=5.6.2",  
-    "flower",                
+    "celery[redis]>=5.6.2",
+    "flower",
+    "pgvector>=0.3.0",
 ]
+
+[tool.uv]
+required-environments = ["sys_platform == 'darwin' and platform_machine == 'x86_64'"]

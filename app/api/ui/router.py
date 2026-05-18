@@ -29,6 +29,11 @@ async def user_dashboard_page(request: Request):
     return templates.TemplateResponse("user_dashboard.html", {"request": request})
 
 
+@router.get("/chat", response_class=HTMLResponse)
+async def user_chat_page(request: Request):
+    return templates.TemplateResponse("user_chat.html", {"request": request})
+
+
 @router.get("/admin/dashboard", response_class=HTMLResponse)
 async def admin_dashboard_page(request: Request):
     return templates.TemplateResponse("admin_dashboard.html", {"request": request})
@@ -49,6 +54,11 @@ async def admin_scraper_runs_page(request: Request):
     return templates.TemplateResponse("admin_scraper_runs.html", {"request": request})
 
 
+@router.get("/admin/embedding-runs", response_class=HTMLResponse)
+async def admin_embedding_runs_page(request: Request):
+    return templates.TemplateResponse("admin_embedding_runs.html", {"request": request})
+
+
 @router.get("/admin/activity-logs", response_class=HTMLResponse)
 async def admin_activity_logs_page(request: Request):
     return templates.TemplateResponse("admin_activity_logs.html", {"request": request})
@@ -59,6 +69,11 @@ async def admin_change_preference_logs_page(request: Request):
     return templates.TemplateResponse(
         "admin_change_preference_logs.html", {"request": request}
     )
+
+
+@router.get("/admin/chat", response_class=HTMLResponse)
+async def admin_chat_page(request: Request):
+    return templates.TemplateResponse("chat.html", {"request": request})
 
 
 @router.get("/admin", response_class=RedirectResponse)

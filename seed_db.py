@@ -5,6 +5,7 @@ Seed script to create an admin user.
 
 import asyncio
 import os
+from app.core.constants import EmbeddingConstants, RoleConstants
 from app.database.database import session_factory
 from app.models.user import User
 from app.models.embedding_model import EmbeddingModels
@@ -17,7 +18,9 @@ async def _seed_admin():
     async with session_factory() as session:
         # Check if admin user already exists
         result = await session.execute(
-            select(User).where(User.username == "admin", User.deleted_at.is_(None))
+            select(User).where(
+                User.username == RoleConstants.ADMIN, User.deleted_at.is_(None)
+            )
         )
         admin_user = result.scalar_one_or_none()
 
@@ -31,7 +34,9 @@ async def _seed_admin():
         )  # Default password, should be changed
         hashed_password = get_password_hash(admin_password)
 
-        admin = User(username="admin", password_hash=hashed_password, role="admin")
+        admin = User(
+            username="admin", password_hash=hashed_password, role=RoleConstants.ADMIN
+        )
 
         session.add(admin)
         await session.commit()
@@ -48,8 +53,7 @@ async def _seed_embedding_model():
         # Check if the default embedding model already exists
         result = await session.execute(
             select(EmbeddingModels).where(
-                EmbeddingModels.embedding_model_name
-                == "sentence-transformers/all-MiniLM-L6-v2",
+                EmbeddingModels.embedding_model_name == EmbeddingConstants.MODEL_NAME,
                 EmbeddingModels.deleted_at.is_(None),
             )
         )
@@ -61,8 +65,8 @@ async def _seed_embedding_model():
 
         # Create the default embedding model
         model = EmbeddingModels(
-            embedding_model_name="sentence-transformers/all-MiniLM-L6-v2",
-            embedding_dimensions=384,
+            embedding_model_name=EmbeddingConstants.MODEL_NAME,
+            embedding_dimensions=EmbeddingConstants.MODEL_DIMENSIONS,
         )
 
         session.add(model)

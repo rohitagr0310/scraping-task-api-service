@@ -1,7 +1,9 @@
 import os
+from typing import Dict, Any
 
 from dotenv import load_dotenv
 from pydantic_settings import BaseSettings
+from celery.schedules import crontab
 
 load_dotenv()
 
@@ -23,14 +25,24 @@ class Configs(BaseSettings):
     # database
     DATABASE_URI: str = os.getenv(key="DATABASE_URI")
 
-    # celery
+    # roles
+    ADMIN_ROLE: str = "admin"
+    USER_ROLE: str = "user"
+
+
+class CeleryConfigs(BaseSettings):
+    CELERY_APP_NAME: str = "scraping_task_api"
     CELERY_BROKER_URL: str = os.getenv(
         key="CELERY_BROKER_URL", default="redis://localhost:6379/0"
     )
     CELERY_RESULT_BACKEND: str = os.getenv(
         key="CELERY_RESULT_BACKEND", default="redis://localhost:6379/0"
     )
-
-    # roles
-    ADMIN_ROLE: str = "admin"
-    USER_ROLE: str = "user"
+    CELERY_IMPORTS: list = ["app.tasks.generate_product_embeddings"]
+    CELERY_TASK_NAME: str = "app.tasks.generate_product_embeddings"
+    CELERY_BEAT_SCHEDULE: Dict[str, Any] = {
+        "generate-product-embeddings": {
+            "task": CELERY_TASK_NAME,
+            "schedule": crontab(hour=0, minute=0),
+        },
+    }

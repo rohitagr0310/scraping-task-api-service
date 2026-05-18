@@ -1,8 +1,9 @@
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import func, select, update, and_
+from sqlalchemy import func, select, update, and_, delete
 from sqlalchemy.orm import selectinload
 from app.models.products import Products
 from app.models.product_descriptions import ProductDescriptions
+from app.models.product_embeddings import ProductEmbeddings
 from app.schemas.product_schemas import (
     ProductCreate,
     ProductResponse,
@@ -355,6 +356,12 @@ class ProductService:
             )
             .values(deleted_at=func.now())
         )
+        # Hard delete all embeddings for this description
+        await self.db.execute(
+            delete(ProductEmbeddings).where(
+                ProductEmbeddings.product_description_id == desc.id
+            )
+        )
         await self.db.commit()
         return {"message": "Product description deleted successfully"}
 
@@ -377,6 +384,17 @@ class ProductService:
             update(ProductDescriptions)
             .where(ProductDescriptions.product_id == preference_data.product_id)
             .values(is_preferred=False)
+        )
+
+        # Hard delete embedding for this product since preference is changing
+        await self.db.execute(
+            delete(ProductEmbeddings).where(
+                ProductEmbeddings.product_description_id.in_(
+                    select(ProductDescriptions.id).where(
+                        ProductDescriptions.product_id == preference_data.product_id
+                    )
+                )
+            )
         )
 
         # Set the new preferred tool and reset embedding status to trigger re-embedding
@@ -422,6 +440,16 @@ class ProductService:
             update(ProductDescriptions)
             .where(ProductDescriptions.product_id == product_id)
             .values(deleted_at=func.now())
+        )
+        # Hard delete all embeddings for the product's descriptions
+        await self.db.execute(
+            delete(ProductEmbeddings).where(
+                ProductEmbeddings.product_description_id.in_(
+                    select(ProductDescriptions.id).where(
+                        ProductDescriptions.product_id == product_id
+                    )
+                )
+            )
         )
         await self.db.commit()
         return {

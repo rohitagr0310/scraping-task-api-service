@@ -3,17 +3,17 @@ Celery configuration for the scraping task API service.
 """
 
 from celery import Celery
-from celery.schedules import crontab
-from app.core.config import Configs
 
-configs = Configs()
+from app.core.config import CeleryConfigs
+
+configs = CeleryConfigs()
 
 # Create Celery app
 celery_app = Celery(
-    "scraping_task_api",
+    configs.CELERY_APP_NAME,
     broker=configs.CELERY_BROKER_URL,
     backend=configs.CELERY_RESULT_BACKEND,
-    include=["app.tasks.generate_product_embeddings"],
+    include=configs.CELERY_IMPORTS,
 )
 
 # Celery configuration
@@ -29,10 +29,5 @@ celery_app.conf.update(
     task_acks_late=True,
     worker_disable_rate_limits=False,
     # Beat settings
-    beat_schedule={
-        "generate-product-embeddings": {
-            "task": "app.tasks.generate_product_embeddings",
-            "schedule": crontab(hour=0, minute=0),  # Every day at midnight UTC
-        },
-    },
+    beat_schedule=configs.CELERY_BEAT_SCHEDULE,
 )

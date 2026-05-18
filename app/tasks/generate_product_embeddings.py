@@ -5,12 +5,13 @@ Celery tasks for the scraping task API service.
 import asyncio
 import logging
 from datetime import datetime
+import numpy as np
 
 from celery import shared_task
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-from app.core.config import Configs
+from app.core.config import CeleryConfigs, Configs
 from app.core.constants import EmbeddingConstants
 from app.models.embedding_model import EmbeddingModels
 from app.models.embedding_runs_metadata import EmbeddingRunsMetadata
@@ -21,9 +22,10 @@ from app.utils.embedding_utils import EmbeddingUtils
 logger = logging.getLogger(__name__)
 
 configs = Configs()
+celery_configs = CeleryConfigs()
 
 
-@shared_task(name="app.tasks.generate_product_embeddings")
+@shared_task(name=celery_configs.CELERY_TASK_NAME)
 def generate_product_embeddings():
     """
     Generate embeddings for all preferred product descriptions with embedding_status='pending'.
@@ -34,8 +36,11 @@ def generate_product_embeddings():
     async def _inner():
         logger.info("Starting batch embedding generation")
 
-        # Create a fresh engine per task to avoid event loop conflicts
-        engine = create_async_engine(configs.DATABASE_URI, future=True)
+        # Create a fresh engine per task to avoid event loop conflicts.
+        engine = create_async_engine(
+            configs.DATABASE_URI,
+            future=True,
+        )
         SessionLocal = async_sessionmaker(
             bind=engine, class_=AsyncSession, expire_on_commit=False
         )
@@ -44,7 +49,9 @@ def generate_product_embeddings():
             async with SessionLocal() as db:
                 # Query the single embedding model from the database
                 result = await db.execute(
-                    select(EmbeddingModels).where(EmbeddingModels.deleted_at.is_(None))
+                    select(EmbeddingModels)
+                    .where(EmbeddingModels.deleted_at.is_(None))
+                    .order_by(EmbeddingModels.id.desc())
                 )
                 embedding_model_record = result.scalar_one_or_none()
 
@@ -74,7 +81,7 @@ def generate_product_embeddings():
                 result = await db.execute(
                     select(ProductDescriptions.id)
                     .where(
-                        ProductDescriptions.is_preferred == True,
+                        ProductDescriptions.is_preferred,
                         ProductDescriptions.embedding_status
                         == EmbeddingConstants.EMBEDDING_STATUS_PENDING,
                         ProductDescriptions.deleted_at.is_(None),
@@ -152,10 +159,23 @@ def generate_product_embeddings():
                             )
                             continue
 
-                        # Generate embedding
-                        embedding_vector = model.encode(
-                            [full_text], convert_to_numpy=True
-                        )[0]
+                        # Generate embedding vector
+                        if (
+                            embedding_model_record.embedding_model_name
+                            == EmbeddingConstants.MODEL_NAME
+                        ):
+                            embedding_vector = model.encode(
+                                [full_text],
+                                convert_to_numpy=True,
+                                normalize_embeddings=False,
+                            )[0]
+                            norm = np.linalg.norm(embedding_vector)
+                            if norm > 0:
+                                embedding_vector = embedding_vector / norm
+                        else:
+                            embedding_vector = model.encode(
+                                [full_text], convert_to_numpy=True
+                            )[0]
 
                         # Upsert embedding row
                         existing_result = await db.execute(
