@@ -1,0 +1,211 @@
+{% extends "admin_base.html" %} {% block title %}Embedding Runs{% endblock %} {%
+block content %}
+<div x-data="adminEmbeddingRuns()" x-init="init()">
+  <div
+    class="bg-white border-b border-gray-200 px-8 py-5 flex items-center justify-between"
+  >
+    <div>
+      <h1 class="text-xl font-semibold text-gray-900">Embedding Runs</h1>
+      <p class="text-sm text-gray-500 mt-0.5">
+        History of embedding generation jobs and their performance metrics
+      </p>
+    </div>
+    <div class="flex items-center gap-3">
+      <button
+        @click="triggerRun()"
+        :disabled="loading"
+        class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-sm hover:bg-indigo-500 disabled:opacity-60"
+      >
+        Run Embeddings
+      </button>
+    </div>
+  </div>
+
+  <div class="px-8 py-6">
+    <div x-show="loading" class="flex justify-center py-16">
+      <svg
+        class="animate-spin h-8 w-8 text-indigo-600"
+        fill="none"
+        viewBox="0 0 24 24"
+      >
+        <circle
+          class="opacity-25"
+          cx="12"
+          cy="12"
+          r="10"
+          stroke="currentColor"
+          stroke-width="4"
+        ></circle>
+        <path
+          class="opacity-75"
+          fill="currentColor"
+          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+        ></path>
+      </svg>
+    </div>
+
+    <div
+      x-show="!loading"
+      class="bg-white rounded-xl ring-1 ring-gray-200 shadow-sm"
+    >
+      <div class="px-6 py-4 border-b border-gray-100">
+        <h2 class="text-sm font-semibold text-gray-900">Run History</h2>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-100 text-sm">
+          <thead class="bg-gray-50 text-xs text-gray-500 uppercase">
+            <tr>
+              <th class="px-6 py-3 text-left">Started At</th>
+              <th class="px-6 py-3 text-left">Duration</th>
+              <th class="px-6 py-3 text-right">Attempted</th>
+              <th class="px-6 py-3 text-right">Succeeded</th>
+              <th class="px-6 py-3 text-right">Failed</th>
+              <th class="px-6 py-3 text-right">Items/min</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-50">
+            <template x-for="run in runs" :key="run.id">
+              <tr class="hover:bg-gray-50">
+                <td
+                  class="px-6 py-3 text-gray-600"
+                  x-text="formatDate(run.started_at)"
+                ></td>
+                <td
+                  class="px-6 py-3 text-gray-600"
+                  x-text="run.execution_time_seconds ? run.execution_time_seconds.toFixed(1) + 's' : '—'"
+                ></td>
+                <td
+                  class="px-6 py-3 text-right text-gray-700"
+                  x-text="run.total_attempted"
+                ></td>
+                <td
+                  class="px-6 py-3 text-right text-green-600 font-medium"
+                  x-text="run.total_succeeded"
+                ></td>
+                <td
+                  class="px-6 py-3 text-right text-red-500"
+                  x-text="run.total_failed"
+                ></td>
+                <td
+                  class="px-6 py-3 text-right text-gray-600"
+                  x-text="run.items_per_minute ? run.items_per_minute.toFixed(1) : '—'"
+                ></td>
+              </tr>
+            </template>
+            <tr x-show="!loading && runs.length === 0">
+              <td colspan="6" class="px-6 py-8 text-center text-gray-400">
+                No embedding runs found.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div
+        class="px-6 py-4 border-t border-gray-100 flex items-center justify-between"
+      >
+        <span
+          class="text-sm text-gray-500"
+          x-text="`Page ${page} of ${totalPages} — ${total} total runs`"
+        ></span>
+        <div class="flex items-center gap-2">
+          <select
+            x-model="pageSize"
+            @change="changePageSize($event.target.value)"
+            class="border border-gray-300 rounded-lg px-2 py-1.5 text-sm"
+          >
+            <option value="20">20 per page</option>
+            <option value="50">50 per page</option>
+            <option value="100">100 per page</option>
+          </select>
+          <button
+            @click="loadPage(page - 1)"
+            :disabled="page <= 1 || loading"
+            class="px-3 py-1.5 text-sm rounded-lg border border-gray-300 text-gray-600"
+          >
+            &#8592; Prev
+          </button>
+          <button
+            @click="loadPage(page + 1)"
+            :disabled="page >= totalPages || loading"
+            class="px-3 py-1.5 text-sm rounded-lg border border-gray-300 text-gray-600"
+          >
+            Next &#8594;
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %} {% block scripts %}
+<script>
+  function adminEmbeddingRuns() {
+    return {
+      loading: true,
+      runs: [],
+      page: 1,
+      totalPages: 1,
+      total: 0,
+      pageSize: 20,
+
+      async init() {
+        await this.loadPage(1);
+      },
+
+      async loadPage(n) {
+        this.loading = true;
+        const res = await apiFetch(
+          API +
+            "/admin/embedding-runs?page_number=" +
+            n +
+            "&page_size=" +
+            this.pageSize,
+        );
+        this.runs = Array.isArray(res.data)
+          ? res.data
+          : res.data?.available_models || res.data?.runs || [];
+        this.page = res.metadata?.page_number ?? n;
+        this.totalPages = res.metadata?.total_pages ?? 1;
+        this.total = res.metadata?.total ?? this.runs.length;
+        this.loading = false;
+      },
+
+      formatDate(d) {
+        return d
+          ? new Date(d).toLocaleString("en-US", {
+              month: "short",
+              day: "numeric",
+              hour: "2-digit",
+              minute: "2-digit",
+            })
+          : "—";
+      },
+
+      changePageSize(value) {
+        this.pageSize = parseInt(value);
+        this.loadPage(1);
+      },
+
+      async triggerRun() {
+        this.loading = true;
+        try {
+          token = localStorage.getItem("access_token");
+          const res = await fetch(API + "/admin/embedding-models/trigger", {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          });
+          if (!res.ok) throw new Error("Request failed");
+          // Refresh the list after starting the run
+          await this.loadPage(1);
+        } catch (e) {
+          console.error(e);
+          alert("Failed to start embedding run");
+        } finally {
+          this.loading = false;
+        }
+      },
+    };
+  }
+</script>
+{% endblock %}

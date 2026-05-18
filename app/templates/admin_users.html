@@ -1,0 +1,375 @@
+{% extends "admin_base.html" %} {% block title %}Users{% endblock %} {% block
+content %}
+<div x-data="adminUsers()" x-init="init()">
+  <!-- Page header -->
+  <div
+    class="bg-white border-b border-gray-200 px-8 py-5 flex items-center justify-between"
+  >
+    <div>
+      <h1 class="text-xl font-semibold text-gray-900">User Management</h1>
+      <p class="text-sm text-gray-500 mt-0.5">
+        Create, edit and remove user accounts
+      </p>
+    </div>
+    <button
+      @click="openCreateModal()"
+      class="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-lg hover:bg-indigo-500 transition-colors"
+    >
+      <svg
+        class="h-4 w-4"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+      >
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+          d="M12 4v16m8-8H4"
+        />
+      </svg>
+      New User
+    </button>
+  </div>
+
+  <div class="px-8 py-6">
+    <!-- Loading -->
+    <div x-show="loading" class="flex justify-center py-16">
+      <svg
+        class="animate-spin h-8 w-8 text-indigo-600"
+        fill="none"
+        viewBox="0 0 24 24"
+      >
+        <circle
+          class="opacity-25"
+          cx="12"
+          cy="12"
+          r="10"
+          stroke="currentColor"
+          stroke-width="4"
+        ></circle>
+        <path
+          class="opacity-75"
+          fill="currentColor"
+          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+        ></path>
+      </svg>
+    </div>
+
+    <!-- Alert -->
+    <div
+      x-show="alert.show"
+      class="mb-4 rounded-lg p-4"
+      :class="alert.type === 'success' ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'"
+    >
+      <p
+        class="text-sm"
+        :class="alert.type === 'success' ? 'text-green-700' : 'text-red-700'"
+        x-text="alert.msg"
+      ></p>
+    </div>
+
+    <!-- Users table -->
+    <div
+      x-show="!loading"
+      class="bg-white rounded-xl ring-1 ring-gray-200 shadow-sm"
+    >
+      <div
+        class="px-6 py-4 border-b border-gray-100 flex items-center justify-between"
+      >
+        <h2 class="text-sm font-semibold text-gray-900">All Users</h2>
+        <span
+          class="text-sm text-gray-400"
+          x-text="`${users.length} users`"
+        ></span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-100 text-sm">
+          <thead class="bg-gray-50 text-xs text-gray-500 uppercase">
+            <tr>
+              <th class="px-6 py-3 text-left">Username</th>
+              <th class="px-6 py-3 text-left">Role</th>
+              <th class="px-6 py-3 text-left">Created</th>
+              <th class="px-6 py-3 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-50">
+            <template x-for="user in users" :key="user.id">
+              <tr class="hover:bg-gray-50">
+                <td
+                  class="px-6 py-3 font-medium text-gray-900"
+                  x-text="user.username"
+                ></td>
+                <td class="px-6 py-3">
+                  <span
+                    class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium"
+                    :class="user.role === 'admin' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'"
+                    x-text="user.role"
+                  ></span>
+                </td>
+                <td
+                  class="px-6 py-3 text-gray-500"
+                  x-text="formatDate(user.created_at)"
+                ></td>
+                <td class="px-6 py-3 text-right">
+                  <div class="flex items-center justify-end gap-2">
+                    <button
+                      @click="openPasswordModal(user)"
+                      class="text-xs px-2.5 py-1 rounded-md bg-amber-50 text-amber-700 hover:bg-amber-100 transition-colors font-medium"
+                    >
+                      Password
+                    </button>
+                    <button
+                      @click="deleteUser(user)"
+                      class="text-xs px-2.5 py-1 rounded-md bg-red-50 text-red-600 hover:bg-red-100 transition-colors font-medium"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </template>
+            <tr x-show="!loading && users.length === 0">
+              <td colspan="4" class="px-6 py-8 text-center text-gray-400">
+                No users found.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create User Modal -->
+  <div
+    x-show="modal.create"
+    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40"
+    x-cloak
+  >
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-6" @click.stop>
+      <h3 class="text-lg font-semibold text-gray-900 mb-4">Create New User</h3>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1"
+            >Username</label
+          >
+          <input
+            type="text"
+            x-model="form.username"
+            class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1"
+            >Password</label
+          >
+          <input
+            type="password"
+            x-model="form.password"
+            class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1"
+            >Role</label
+          >
+          <select
+            x-model="form.role"
+            class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          >
+            <option value="user">User</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+        <div
+          x-show="modal.error"
+          class="text-sm text-red-600"
+          x-text="modal.error"
+        ></div>
+      </div>
+      <div class="flex justify-end gap-3 mt-6">
+        <button
+          @click="closeModals()"
+          class="px-4 py-2 text-sm text-gray-600 hover:text-gray-900 font-medium"
+        >
+          Cancel
+        </button>
+        <button
+          @click="createUser()"
+          :disabled="modal.loading"
+          class="px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-lg hover:bg-indigo-500 disabled:opacity-50"
+        >
+          <span x-text="modal.loading ? 'Creating…' : 'Create User'"></span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Change Password Modal -->
+  <div
+    x-show="modal.password"
+    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40"
+    x-cloak
+  >
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-6" @click.stop>
+      <h3 class="text-lg font-semibold text-gray-900 mb-1">Change Password</h3>
+      <p class="text-sm text-gray-500 mb-4">
+        For user: <strong x-text="selectedUser?.username"></strong>
+      </p>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1"
+            >New Password</label
+          >
+          <input
+            type="password"
+            x-model="pwForm.new_password"
+            class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+        </div>
+        <div
+          x-show="modal.error"
+          class="text-sm text-red-600"
+          x-text="modal.error"
+        ></div>
+      </div>
+      <div class="flex justify-end gap-3 mt-6">
+        <button
+          @click="closeModals()"
+          class="px-4 py-2 text-sm text-gray-600 hover:text-gray-900 font-medium"
+        >
+          Cancel
+        </button>
+        <button
+          @click="changePassword()"
+          :disabled="modal.loading"
+          class="px-4 py-2 bg-amber-500 text-white text-sm font-medium rounded-lg hover:bg-amber-400 disabled:opacity-50"
+        >
+          <span x-text="modal.loading ? 'Saving…' : 'Update Password'"></span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %} {% block scripts %}
+<script>
+  function adminUsers() {
+    return {
+      loading: true,
+      users: [],
+      alert: { show: false, type: "success", msg: "" },
+      modal: { create: false, password: false, loading: false, error: "" },
+      form: { username: "", password: "", role: "user" },
+      pwForm: { new_password: "" },
+      selectedUser: null,
+
+      async init() {
+        await this.fetchUsers();
+        this.loading = false;
+      },
+
+      async fetchUsers() {
+        const res = await apiFetch(
+          API + "/admin/users?page_number=1&page_size=100",
+        );
+        this.users = Array.isArray(res.data)
+          ? res.data
+          : res.data?.users || res.data?.items || [];
+      },
+
+      formatDate(d) {
+        return d
+          ? new Date(d).toLocaleDateString("en-US", {
+              year: "numeric",
+              month: "short",
+              day: "numeric",
+            })
+          : "—";
+      },
+
+      showAlert(type, msg) {
+        this.alert = { show: true, type, msg };
+        setTimeout(() => (this.alert.show = false), 4000);
+      },
+
+      openCreateModal() {
+        this.form = { username: "", password: "", role: "user" };
+        this.modal = { ...this.modal, create: true, error: "" };
+      },
+
+      openPasswordModal(user) {
+        this.selectedUser = user;
+        this.pwForm = { new_password: "" };
+        this.modal = { ...this.modal, password: true, error: "" };
+      },
+
+      closeModals() {
+        this.modal = {
+          ...this.modal,
+          create: false,
+          password: false,
+          error: "",
+        };
+      },
+
+      async createUser() {
+        this.modal.loading = true;
+        this.modal.error = "";
+        try {
+          const res = await apiFetch(API + "/admin/users", {
+            method: "POST",
+            body: JSON.stringify(this.form),
+          });
+          if (res.data) {
+            await this.fetchUsers();
+            this.closeModals();
+            this.showAlert("success", "User created successfully");
+          } else {
+            this.modal.error = res.message || "Failed to create user";
+          }
+        } catch (e) {
+          this.modal.error = e.message;
+        } finally {
+          this.modal.loading = false;
+        }
+      },
+
+      async changePassword() {
+        this.modal.loading = true;
+        this.modal.error = "";
+        try {
+          await apiFetch(
+            API + "/admin/users/" + this.selectedUser.id + "/change-password",
+            {
+              method: "PUT",
+              body: JSON.stringify(this.pwForm),
+            },
+          );
+          this.closeModals();
+          this.showAlert("success", "Password updated successfully");
+        } catch (e) {
+          this.modal.error = e.message;
+        } finally {
+          this.modal.loading = false;
+        }
+      },
+
+      async deleteUser(user) {
+        if (
+          !confirm(
+            'Delete user "' + user.username + '"? This cannot be undone.',
+          )
+        )
+          return;
+        try {
+          await apiFetch(API + "/admin/users/" + user.id, { method: "DELETE" });
+          await this.fetchUsers();
+          this.showAlert("success", "User deleted");
+        } catch (e) {
+          this.showAlert("error", "Failed to delete user: " + e.message);
+        }
+      },
+    };
+  }
+</script>
+{% endblock %}

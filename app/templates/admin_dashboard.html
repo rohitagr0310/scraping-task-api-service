@@ -1,0 +1,234 @@
+{% extends "admin_base.html" %} {% block title %}Dashboard{% endblock %} {%
+block content %}
+<div x-data="adminDashboard()" x-init="init()">
+  <!-- Page header -->
+  <div class="bg-white border-b border-gray-200 px-8 py-5">
+    <h1 class="text-xl font-semibold text-gray-900">Dashboard</h1>
+    <p class="text-sm text-gray-500 mt-0.5">
+      Overview of your scraping operations
+    </p>
+  </div>
+
+  <div class="px-8 py-6 space-y-6">
+    <!-- Loading -->
+    <div x-show="loading" class="flex justify-center py-16">
+      <svg
+        class="animate-spin h-8 w-8 text-indigo-600"
+        fill="none"
+        viewBox="0 0 24 24"
+      >
+        <circle
+          class="opacity-25"
+          cx="12"
+          cy="12"
+          r="10"
+          stroke="currentColor"
+          stroke-width="4"
+        ></circle>
+        <path
+          class="opacity-75"
+          fill="currentColor"
+          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+        ></path>
+      </svg>
+    </div>
+
+    <div x-show="!loading">
+      <!-- Stat cards -->
+      <div class="grid grid-cols-2 xl:grid-cols-4 gap-4">
+        <template x-for="card in statCards" :key="card.label">
+          <div
+            class="bg-white rounded-xl ring-1 ring-gray-200 shadow-sm p-5 flex items-center gap-4"
+          >
+            <div
+              class="h-11 w-11 rounded-full flex items-center justify-center flex-shrink-0"
+              :class="card.iconBg"
+            >
+              <span class="text-xl" x-text="card.icon"></span>
+            </div>
+            <div class="min-w-0">
+              <p
+                class="text-xs font-medium text-gray-500 truncate"
+                x-text="card.label"
+              ></p>
+              <p
+                class="text-2xl font-bold text-gray-900 mt-0.5"
+                x-text="card.value"
+              ></p>
+            </div>
+          </div>
+        </template>
+      </div>
+
+      <!-- Last run banner -->
+      <div
+        x-show="summary.last_run_tool"
+        class="bg-indigo-50 border border-indigo-200 rounded-xl p-4 flex items-center justify-between"
+      >
+        <div class="flex items-center gap-3">
+          <div class="h-2.5 w-2.5 rounded-full bg-green-500"></div>
+          <p class="text-sm font-medium text-indigo-900">
+            Last run:
+            <span
+              class="capitalize"
+              x-text="summary.last_run_tool?.toLowerCase()"
+            ></span>
+          </p>
+        </div>
+        <p class="text-sm text-indigo-600" x-text="lastRunTime"></p>
+      </div>
+
+      <!-- Two-column: scraper performance + activity summary -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Scraper Performance -->
+        <div class="bg-white rounded-xl ring-1 ring-gray-200 shadow-sm">
+          <div class="px-5 py-4 border-b border-gray-100">
+            <h2 class="text-sm font-semibold text-gray-900">
+              Scraper Performance by Tool
+            </h2>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-100 text-sm">
+              <thead class="bg-gray-50 text-xs text-gray-500 uppercase">
+                <tr>
+                  <th class="px-4 py-3 text-left">Tool</th>
+                  <th class="px-4 py-3 text-right">Runs</th>
+                  <th class="px-4 py-3 text-right">Succeeded</th>
+                  <th class="px-4 py-3 text-right">Failed</th>
+                  <th class="px-4 py-3 text-right">Avg Time(s)</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gray-50">
+                <template x-for="t in performance.tools" :key="t.tool">
+                  <tr class="hover:bg-gray-50">
+                    <td
+                      class="px-4 py-3 font-medium text-gray-800 capitalize"
+                      x-text="t.tool.toLowerCase()"
+                    ></td>
+                    <td
+                      class="px-4 py-3 text-right text-gray-600"
+                      x-text="t.total_runs"
+                    ></td>
+                    <td
+                      class="px-4 py-3 text-right text-green-600 font-medium"
+                      x-text="t.total_succeeded"
+                    ></td>
+                    <td
+                      class="px-4 py-3 text-right text-red-500"
+                      x-text="t.total_failed"
+                    ></td>
+                    <td
+                      class="px-4 py-3 text-right text-gray-600"
+                      x-text="t.avg_execution_time_seconds ?? '—'"
+                    ></td>
+                  </tr>
+                </template>
+                <tr
+                  x-show="!performance.tools || performance.tools.length === 0"
+                >
+                  <td colspan="5" class="px-4 py-6 text-center text-gray-400">
+                    No scraper run data.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Activity Summary -->
+        <div
+          class="bg-white rounded-xl ring-1 ring-gray-200 shadow-sm flex flex-col"
+        >
+          <div class="px-5 py-4 border-b border-gray-100">
+            <h2 class="text-sm font-semibold text-gray-900">
+              Activity Log Summary
+            </h2>
+          </div>
+          <div class="p-5 space-y-5 flex-1">
+            <!-- By type -->
+            <div>
+              <p class="text-xs font-medium text-gray-500 uppercase mb-2">
+                By Type
+              </p>
+              <div class="space-y-2">
+                <template
+                  x-for="item in activity.by_type"
+                  :key="item.activity_type"
+                >
+                  <div class="flex items-center justify-between">
+                    <span
+                      class="text-sm text-gray-700 capitalize"
+                      x-text="item.activity_type.replace('_', ' ').toLowerCase()"
+                    ></span>
+                    <span
+                      class="text-sm font-semibold text-gray-900"
+                      x-text="item.count"
+                    ></span>
+                  </div>
+                </template>
+              </div>
+            </div>
+            <!-- By tool -->
+            <div>
+              <p class="text-xs font-medium text-gray-500 uppercase mb-2">
+                By Tool
+              </p>
+              <div class="space-y-2">
+                <template x-for="item in activity.by_tool" :key="item.tool">
+                  <div class="flex items-center justify-between">
+                    <span
+                      class="text-sm text-gray-700 capitalize"
+                      x-text="item.tool.toLowerCase()"
+                    ></span>
+                    <span
+                      class="text-sm font-semibold text-gray-900"
+                      x-text="item.count"
+                    ></span>
+                  </div>
+                </template>
+              </div>
+            </div>
+            <!-- Flags -->
+            <div class="pt-3 border-t border-gray-100 grid grid-cols-2 gap-3">
+              <div class="bg-red-50 rounded-lg p-3 text-center">
+                <p
+                  class="text-2xl font-bold text-red-600"
+                  x-text="activity.total_flagged ?? 0"
+                ></p>
+                <p class="text-xs text-red-500 mt-0.5">Flagged</p>
+              </div>
+              <div class="bg-amber-50 rounded-lg p-3 text-center">
+                <p
+                  class="text-2xl font-bold text-amber-600"
+                  x-text="activity.total_with_retries ?? 0"
+                ></p>
+                <p class="text-xs text-amber-500 mt-0.5">With Retries</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %} {% block scripts %} function adminDashboard() { return { loading:
+true, summary: {}, performance: { tools: [] }, activity: { by_tool: [], by_type:
+[] }, statCards: [], lastRunTime: '', async init() { const [sumRes, perfRes,
+actRes] = await Promise.all([ apiFetch(API + '/admin/dashboard/summary'),
+apiFetch(API + '/admin/dashboard/scraper-performance'), apiFetch(API +
+'/admin/dashboard/activity-summary'), ]); this.summary = sumRes.data || {};
+this.performance = perfRes.data || { tools: [] }; this.activity = actRes.data ||
+{ by_tool: [], by_type: [] }; if (this.summary.last_run_started_at) {
+this.lastRunTime = new Date(this.summary.last_run_started_at).toLocaleString();
+} this.statCards = [ { label: 'Total Users', value: this.summary.users_count ??
+0, icon: '👤', iconBg: 'bg-blue-100' }, { label: 'Products', value:
+this.summary.products_count ?? 0, icon: '📦', iconBg: 'bg-indigo-100' }, {
+label: 'Preferred Configs', value: this.summary.preferred_descriptions_count ??
+0, icon: '✅', iconBg: 'bg-green-100' }, { label: 'Scraper Runs', value:
+this.summary.scraper_runs_count ?? 0, icon: '⚡', iconBg: 'bg-amber-100' }, {
+label: 'Activity Logs', value: this.summary.activity_logs_count ?? 0, icon:
+'📋', iconBg: 'bg-purple-100' }, { label: 'Flagged Logs', value:
+this.summary.flagged_logs_count ?? 0, icon: '🚩', iconBg: 'bg-red-100' }, {
+label: 'Pref. Changes', value: this.summary.change_preference_logs_count ?? 0,
+icon: '🔄', iconBg: 'bg-teal-100' }, ]; this.loading = false; } }; } {% endblock
+%}
